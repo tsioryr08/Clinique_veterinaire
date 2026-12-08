@@ -4,18 +4,48 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AccueilController;
+use App\Controller\AuthController;
+use App\Controller\CustomerController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ProfilController;
+use App\Controller\ServiceController;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [AccueilController::class, 'index']);
+    $router->get('/rdv', [AccueilController::class, 'rdv']);
+    $router->get('/services/@slug:[a-z0-9-]+', [ServiceController::class, 'show']);
+    $router->get('/skeleton', [HomeController::class, 'index']);
+
+    // --- Module Tsiory : comptes, profil, clients ---
+    $router->get('/login', [AuthController::class, 'loginForm']);
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->get('/register', [AuthController::class, 'registerForm']);
+    $router->post('/register', [AuthController::class, 'register']);
+
+    $router->group('', function (Router $router) {
+        $router->post('/logout', [AuthController::class, 'logout']);
+        $router->get('/profil', [ProfilController::class, 'show']);
+        $router->post('/profil', [ProfilController::class, 'save']);
+    }, [AuthMiddleware::class]);
+
+    $router->group('/clients', function (Router $router) {
+        $router->get('', [CustomerController::class, 'index']);
+        $router->get('/nouveau', [CustomerController::class, 'createForm']);
+        $router->post('', [CustomerController::class, 'store']);
+        $router->get('/@id:[0-9]+/supprimer', [CustomerController::class, 'confirmDelete']);
+        $router->post('/@id:[0-9]+/supprimer', [CustomerController::class, 'delete']);
+    }, [ManagerMiddleware::class]);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
