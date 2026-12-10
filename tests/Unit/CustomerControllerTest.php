@@ -41,6 +41,12 @@ class CustomerControllerTest extends TestCase
                 breed TEXT, birth_date TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT
+            )'
+        );
         for ($i = 1; $i <= 23; $i++) {
             $this->db->insert('customers', [
                 'first_name' => 'Prenom' . $i, 'last_name' => sprintf('Nom%02d', $i), 'phone' => '034 00 000 ' . $i,
@@ -68,13 +74,13 @@ class CustomerControllerTest extends TestCase
      * @param array<string,mixed> $query
      * @return Engine&\PHPUnit\Framework\MockObject\MockObject
      */
-    private function mockApp(array $query)
+    private function mockApp(array $query, ?Request $request = null)
     {
-        $request = new Request();
+        $request = $request ?? new Request();
         $request->query = new Collection($query);
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'request'])
+            ->addMethods(['render', 'redirect', 'halt', 'request'])
             ->getMock();
         $app->method('request')->willReturn($request);
         return $app;
@@ -120,5 +126,101 @@ class CustomerControllerTest extends TestCase
             $this->callback(static fn (array $d) => $d['totalCount'] === 1 && $d['totalPages'] === 1 && count($d['customers']) === 1)
         );
         (new CustomerController($app, $this->mockAuth(), $this->db))->index();
+    }
+
+    public function testDeleteIsBlockedWhenCustomerHasAnimals(): void
+    {
+        $this->db->insert('animals', ['customer_id' => 1, 'name' => 'Rex', 'species' => 'Chien']);
+
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->never())->method('halt');
+        $app->expects($this->once())->method('redirect')->with('/clients');
+
+        $auth = $this->mockAuth();
+        $auth->method('validCsrf')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with(
+            'err',
+            'Ce client a des animaux ou des commandes enregistrées, il ne peut pas être supprimé.'
+        );
+
+        (new CustomerController($app, $auth, $this->db))->delete('1');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 1');
+        $this->assertNotNull($row);
+        $this->assertNull($row->getData()['deleted_at']);
+    }
+
+    public function testDeleteIsBlockedWhenCustomerHasOrdersEvenWithoutAnimals(): void
+    {
+        $this->db->insert('orders', ['customer_id' => 2]);
+
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('redirect')->with('/clients');
+
+        $auth = $this->mockAuth();
+        $auth->method('validCsrf')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with('err', $this->anything());
+
+        (new CustomerController($app, $auth, $this->db))->delete('2');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 2');
+        $this->assertNotNull($row);
+        $this->assertNull($row->getData()['deleted_at']);
+    }
+
+    public function testDeleteSucceedsWhenCustomerHasNoAnimalsAndNoOrders(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('redirect')->with('/clients');
+
+        $auth = $this->mockAuth();
+        $auth->method('validCsrf')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with('ok', 'Client supprimé.');
+
+        (new CustomerController($app, $auth, $this->db))->delete('3');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 3');
+        $this->assertNotNull($row);
+        $this->assertNotNull($row->getData()['deleted_at']);
+    }
+
+    public function testDeleteIgnoresDeletedAnimalsAndDeletedOrders(): void
+    {
+        // Animal et commande existent mais déjà supprimés logiquement : ne doivent pas bloquer.
+        $this->db->insert('animals', ['customer_id' => 4, 'name' => 'Ancien', 'species' => 'Chat', 'deleted_at' => date('c')]);
+        $this->db->insert('orders', ['customer_id' => 4, 'deleted_at' => date('c')]);
+
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+
+        $auth = $this->mockAuth();
+        $auth->method('validCsrf')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with('ok', 'Client supprimé.');
+
+        (new CustomerController($app, $auth, $this->db))->delete('4');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 4');
+        $this->assertNotNull($row);
+        $this->assertNotNull($row->getData()['deleted_at']);
+    }
+
+    public function testConfirmDeleteViewFlagsBlockedCustomer(): void
+    {
+        $this->db->insert('animals', ['customer_id' => 5, 'name' => 'Rocky', 'species' => 'Chien']);
+
+        $app = $this->mockApp([]);
+        $app->expects($this->once())->method('render')->with(
+            'customers/delete',
+            $this->callback(static fn (array $d) => $d['blocked'] === true)
+        );
+
+        (new CustomerController($app, $this->mockAuth(), $this->db))->confirmDelete('5');
     }
 }

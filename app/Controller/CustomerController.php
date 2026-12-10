@@ -134,7 +134,10 @@ class CustomerController
             $this->app->halt(404, 'Client introuvable.');
             return;
         }
-        $this->app->render('customers/delete', $this->auth->view(['customer' => $c->getData()]));
+        $this->app->render('customers/delete', $this->auth->view([
+            'customer' => $c->getData(),
+            'blocked' => $this->hasLinkedRecords((int) $id),
+        ]));
     }
 
     public function delete(string $id): void
@@ -143,12 +146,36 @@ class CustomerController
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
         }
+        $customerId = (int) $id;
+        // Revérifié côté serveur même si la vue masque déjà le bouton : jamais de confiance dans le client.
+        if ($this->hasLinkedRecords($customerId)) {
+            $this->auth->flash('err', 'Ce client a des animaux ou des commandes enregistrées, il ne peut pas être supprimé.');
+            $this->app->redirect('/clients');
+            return;
+        }
         // Suppression logique (traçabilité) ; la suppression définitive est réservée à l'admin (module ultérieur).
-        $n = $this->db->update('customers', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [(int) $id]);
+        $n = $this->db->update('customers', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [$customerId]);
         if ($n === 0) {
             $this->app->halt(404, 'Client introuvable.');
         }
         $this->auth->flash('ok', 'Client supprimé.');
         $this->app->redirect('/clients');
+    }
+
+    /** Animaux (table animals) ou commandes (table orders) non supprimés, liés à ce client. */
+    private function hasLinkedRecords(int $customerId): bool
+    {
+        $animals = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM animals WHERE customer_id = ? AND deleted_at IS NULL',
+            [$customerId]
+        );
+        if ($animals > 0) {
+            return true;
+        }
+        $orders = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM orders WHERE customer_id = ? AND deleted_at IS NULL',
+            [$customerId]
+        );
+        return $orders > 0;
     }
 }
