@@ -36,6 +36,9 @@ $csp_nonce = $csp_nonce ?? '';
                     <a href="<?= e($base_url) ?>clients">Clients</a>
                     <a href="<?= e($base_url) ?>animaux">Animaux</a>
                 <?php endif; ?>
+                <?php if ($user && $user['role'] === 'admin'): ?>
+                    <a href="<?= e($base_url) ?>admin/comptes">Comptes</a>
+                <?php endif; ?>
                 <?php if ($user && $user['role'] === 'user'): ?>
                     <a href="<?= e($base_url) ?>animaux">Mes animaux</a>
                 <?php endif; ?>
@@ -47,6 +50,7 @@ $csp_nonce = $csp_nonce ?? '';
                         <button type="submit" class="btn-link">Déconnexion</button>
                     </form>
                 <?php else: ?>
+                    <a href="<?= e($base_url) ?>login">Connexion</a>
                     <a class="btn btn-accent btn-sm" href="<?= e($base_url) ?>rdv">Prendre rendez-vous</a>
                 <?php endif; ?>
             </nav>
