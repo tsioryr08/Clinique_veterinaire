@@ -34,6 +34,10 @@ $csp_nonce = $csp_nonce ?? '';
                 <?php endif; ?>
                 <?php if ($user && ($user['role'] === 'manager' || $user['role'] === 'admin')): ?>
                     <a href="<?= e($base_url) ?>clients">Clients</a>
+                    <a href="<?= e($base_url) ?>animaux">Animaux</a>
+                <?php endif; ?>
+                <?php if ($user && $user['role'] === 'user'): ?>
+                    <a href="<?= e($base_url) ?>animaux">Mes animaux</a>
                 <?php endif; ?>
                 <?php if ($user): ?>
                     <a href="<?= e($base_url) ?>profil">Mon profil</a>

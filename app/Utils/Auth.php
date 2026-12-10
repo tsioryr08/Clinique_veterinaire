@@ -14,6 +14,13 @@ class Auth
 {
     public const ROLES = ['user', 'manager', 'admin'];
 
+    /** Déconnexion après 30 minutes sans activité. */
+    public const IDLE_TIMEOUT = 1800;
+    /** Déconnexion forcée après 8 heures, même en cas d'activité. */
+    public const ABSOLUTE_TIMEOUT = 28800;
+    /** Mise à jour de l'horodatage d'activité au plus une fois par minute (évite une écriture par requête). */
+    private const TOUCH_INTERVAL = 60;
+
     private Session $session;
     private Config $config;
     private Engine $app;
@@ -28,9 +35,35 @@ class Auth
     /** @return array{id:int,email:string,role:string}|null */
     public function user(): ?array
     {
-        /** @var array{id:int,email:string,role:string}|null $u */
         $u = $this->session->get('auth_user');
-        return is_array($u) ? $u : null;
+        if (!is_array($u)) {
+            return null;
+        }
+
+        $now = time();
+        $start = (int) $this->session->get('auth_start', 0);
+        $last = (int) $this->session->get('auth_last', 0);
+        // Pas d'horodatage (ancienne session) ou délai dépassé : session expirée.
+        if ($start === 0 || $last === 0
+            || ($now - $last) > self::IDLE_TIMEOUT
+            || ($now - $start) > self::ABSOLUTE_TIMEOUT
+        ) {
+            $this->expire();
+            return null;
+        }
+        if (($now - $last) >= self::TOUCH_INTERVAL) {
+            $this->session->set('auth_last', $now);
+        }
+        return $u;
+    }
+
+    private function expire(): void
+    {
+        $this->session->delete('auth_user');
+        $this->session->delete('auth_start');
+        $this->session->delete('auth_last');
+        $this->session->regenerate(true);
+        $this->flash('err', 'Votre session a expiré. Veuillez vous reconnecter.');
     }
 
     public function check(): bool
@@ -48,6 +81,9 @@ class Auth
     {
         $this->session->regenerate(true); // nouvel identifiant après changement de privilège
         $this->session->set('auth_user', ['id' => $id, 'email' => $email, 'role' => $role]);
+        $now = time();
+        $this->session->set('auth_start', $now);
+        $this->session->set('auth_last', $now);
     }
 
     public function logout(): void
@@ -80,7 +116,6 @@ class Auth
     /** @return array{type:string,message:string}|null */
     public function pullFlash(): ?array
     {
-        /** @var array{type:string,message:string}|null $f */
         $f = $this->session->get('flash');
         $this->session->delete('flash');
         return is_array($f) ? $f : null;

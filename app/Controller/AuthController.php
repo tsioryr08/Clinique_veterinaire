@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\LoginThrottle;
 use flight\database\SimplePdo;
 use flight\Engine;
 
@@ -13,18 +14,19 @@ class AuthController
     private Engine $app;
     private Auth $auth;
     private SimplePdo $db;
+    private LoginThrottle $throttle;
 
-    public function __construct(Engine $app, Auth $auth, SimplePdo $db)
+    public function __construct(Engine $app, Auth $auth, SimplePdo $db, LoginThrottle $throttle)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->db = $db;
+        $this->throttle = $throttle;
     }
 
     public function loginForm(): void
     {
-        $redirect = self::sanitizeRedirect($this->app->request()->query->redirect ?? null);
-        $this->app->render('auth/login', $this->auth->view(['errors' => [], 'old' => [], 'redirect' => $redirect]));
+        $this->app->render('auth/login', $this->auth->view(['errors' => [], 'old' => []]));
     }
 
     public function login(): void
@@ -33,9 +35,22 @@ class AuthController
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
         }
-        $email = strtolower(trim((string) ($d->email ?? '')));
+        $email = substr(strtolower(trim((string) ($d->email ?? ''))), 0, 190);
         $password = (string) ($d->password ?? '');
-        $redirect = self::sanitizeRedirect($d->redirect ?? null);
+        $ip = (string) ($this->app->request()->ip ?? '');
+
+        // Trop d'échecs récents : on refuse sans même vérifier le mot de passe.
+        $wait = $this->throttle->secondsLeft($email, $ip);
+        if ($wait > 0) {
+            $minutes = (int) ceil($wait / 60);
+            $this->app->response()->status(429);
+            $this->app->render('auth/login', $this->auth->view([
+                'errors' => ['global' => 'Trop de tentatives de connexion. Réessayez dans '
+                    . $minutes . ' minute' . ($minutes > 1 ? 's' : '') . '.'],
+                'old' => ['email' => $email],
+            ]));
+            return;
+        }
 
         $row = $this->db->fetchRow(
             'SELECT id, email, password_hash, role FROM users WHERE email = ? AND deleted_at IS NULL',
@@ -46,32 +61,17 @@ class AuthController
         $ok = password_verify($password, $hash) && $row !== null;
 
         if (!$ok) {
+            $this->throttle->recordFailure($email, $ip);
             $this->app->render('auth/login', $this->auth->view([
                 'errors' => ['global' => 'Identifiants invalides.'],
                 'old' => ['email' => $email],
-                'redirect' => $redirect,
             ]));
             return;
         }
+        $this->throttle->clear($email);
         $this->auth->login((int) $row['id'], (string) $row['email'], (string) $row['role']);
         $this->auth->flash('ok', 'Connexion réussie.');
-        $this->app->redirect($redirect !== '' ? $redirect : '/');
-    }
-
-    /**
-     * Ne garde que des chemins internes commençant par un seul "/" : jamais
-     * de protocole, d'hôte externe ni de chemin protocole-relatif ("//hôte").
-     */
-    private static function sanitizeRedirect(mixed $path): string
-    {
-        $path = trim((string) $path);
-        if ($path === '' || $path[0] !== '/' || str_starts_with($path, '//')) {
-            return '';
-        }
-        if (str_contains($path, '://') || str_contains($path, '\\')) {
-            return '';
-        }
-        return $path;
+        $this->app->redirect('/');
     }
 
     public function registerForm(): void

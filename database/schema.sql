@@ -35,6 +35,32 @@ CREATE TABLE animals (
 CREATE INDEX idx_customers_user ON customers(user_id);
 CREATE INDEX idx_animals_customer ON animals(customer_id);
 
+-- >>> 01b_animal_photos.sql
+-- Module Tsiory : photos facultatives des animaux.
+-- "01b" : exécuté après 01_personnes.sql (table animals) et avant 02_services.sql.
+CREATE TABLE animal_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    animal_id INTEGER NOT NULL REFERENCES animals(id),
+    filename TEXT NOT NULL UNIQUE,
+    original_name TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TEXT
+);
+
+CREATE INDEX idx_animal_photos_animal ON animal_photos(animal_id);
+
+-- >>> 01c_login_attempts.sql
+-- Tentatives de connexion échouées (limitation des essais). Aucune donnée de démonstration.
+CREATE TABLE login_attempts (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    email        TEXT NOT NULL,
+    ip           TEXT NOT NULL,
+    attempted_at INTEGER NOT NULL            -- horodatage Unix (secondes)
+);
+
+CREATE INDEX idx_login_attempts_email ON login_attempts(email, attempted_at);
+CREATE INDEX idx_login_attempts_ip ON login_attempts(ip, attempted_at);
+
 -- >>> 02_services.sql
 -- Module Tsiory : site public (vitrine des services)
 CREATE TABLE services (

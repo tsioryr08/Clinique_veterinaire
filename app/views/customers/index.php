@@ -10,6 +10,7 @@ $sortColumns = ['nom' => 'Nom', 'prenom' => 'Prénom', 'tel' => 'Téléphone', '
         <button type="submit">Filtrer</button>
         <a class="btn" href="<?= e($base_url) ?>clients/nouveau">+ Nouveau client</a>
     </form>
+    <div class="table-wrap">
     <table>
         <thead><tr>
         <?php foreach ($sortColumns as $key => $label): ?>
@@ -19,7 +20,7 @@ $sortColumns = ['nom' => 'Nom', 'prenom' => 'Prénom', 'tel' => 'Téléphone', '
         <th></th></tr></thead>
         <tbody>
         <?php if (empty($customers)): ?>
-            <tr><td colspan="6" class="muted">Aucun client.</td></tr>
+            <tr><td colspan="6" class="muted">Aucun client trouvé.</td></tr>
         <?php else: ?>
             <?php foreach ($customers as $c): ?>
             <tr>
@@ -31,4 +32,26 @@ $sortColumns = ['nom' => 'Nom', 'prenom' => 'Prénom', 'tel' => 'Téléphone', '
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
+
+    <?php
+    $pageParams = ['q' => $search, 'tri' => $tri, 'ordre' => $ordre];
+    $pageUrl = static fn (int $p): string => $base_url . 'clients?' . http_build_query($pageParams + ['page' => $p]);
+    ?>
+    <p class="muted">Page <?= (int) $page ?> sur <?= (int) $totalPages ?> — <?= (int) $totalCount ?> client<?= $totalCount > 1 ? 's' : '' ?></p>
+    <nav class="pagination" aria-label="Pagination des clients">
+        <?php if ($page > 1): ?>
+            <a href="<?= e($pageUrl($page - 1)) ?>">&laquo; Précédent</a>
+        <?php endif; ?>
+        <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+            <?php if ($p === $page): ?>
+                <span class="current" aria-current="page"><?= $p ?></span>
+            <?php else: ?>
+                <a href="<?= e($pageUrl($p)) ?>"><?= $p ?></a>
+            <?php endif; ?>
+        <?php endfor; ?>
+        <?php if ($page < $totalPages): ?>
+            <a href="<?= e($pageUrl($page + 1)) ?>">Suivant &raquo;</a>
+        <?php endif; ?>
+    </nav>
 </div>

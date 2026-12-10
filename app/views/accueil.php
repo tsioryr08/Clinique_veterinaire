@@ -31,7 +31,13 @@
             <?php foreach ($services as $s): ?>
                 <div class="service-card">
                     <a class="card-link" href="<?= e($base_url) ?>services/<?= e($s['slug']) ?>">
-                        <img class="thumb" src="<?= e($base_url) ?>img/<?= e($s['image'] ?? 'services/placeholder.jpg') ?>" alt="<?= e($s['name']) ?>">
+                        <?php if (!empty($s['image'])): ?>
+                            <img class="thumb" src="<?= e($base_url) ?>img/<?= e($s['image']) ?>" alt="<?= e($s['name']) ?>, service de la clinique" loading="lazy" width="400" height="300">
+                        <?php else: ?>
+                            <div class="img-placeholder" role="img" aria-label="Photo du service <?= e($s['name']) ?> non disponible">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>
+                            </div>
+                        <?php endif; ?>
                         <div class="body">
                             <h3><?= e($s['name']) ?></h3>
                             <p><?= e($s['short_description']) ?></p>
@@ -51,7 +57,13 @@
             <p>Notre équipe de vétérinaires et d'assistants accueille chiens, chats, oiseaux et autres animaux de compagnie. Notre objectif : des soins de qualité, un accueil humain et un suivi clair de la santé de chaque animal.</p>
             <p class="muted">Texte provisoire, à compléter avec le vrai nom, l'historique et les horaires de la clinique.</p>
         </div>
-        <img src="<?= e($base_url) ?>img/apropos/equipe.jpg" alt="L'équipe de la clinique vétérinaire avec un chien">
+        <?php if (is_file(__DIR__ . '/../../public/img/apropos/equipe.jpg')): ?>
+            <img src="<?= e($base_url) ?>img/apropos/equipe.jpg" alt="L'équipe de la clinique vétérinaire avec un chien" loading="lazy">
+        <?php else: ?>
+            <div class="img-placeholder" role="img" aria-label="Photo de l'équipe non disponible">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M4 20c0-3.5 3.5-6 8-6s8 2.5 8 6"/></svg>
+            </div>
+        <?php endif; ?>
     </div>
 </section>
 

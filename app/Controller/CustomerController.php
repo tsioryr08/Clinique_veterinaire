@@ -19,6 +19,8 @@ class CustomerController
         'date' => 'c.created_at',
     ];
 
+    private const PER_PAGE = 10;
+
     private Engine $app;
     private Auth $auth;
     private SimplePdo $db;
@@ -59,23 +61,39 @@ class CustomerController
         $sortKey = (string) ($q->tri ?? 'nom');
         $col = self::SORTS[$sortKey] ?? self::SORTS['nom']; // liste blanche : jamais d'entrée brute dans le SQL
         $dir = ((string) ($q->ordre ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
+        $tri = array_key_exists($sortKey, self::SORTS) ? $sortKey : 'nom';
+        $ordre = strtolower($dir);
 
-        $sql = 'SELECT c.id, c.first_name, c.last_name, c.phone, c.address, c.created_at,
-                       (SELECT COUNT(*) FROM animals a WHERE a.customer_id = c.id AND a.deleted_at IS NULL) AS nb_animaux
-                FROM customers c WHERE c.deleted_at IS NULL';
+        $where = 'c.deleted_at IS NULL';
         $params = [];
         if ($search !== '') {
-            $sql .= " AND (c.first_name LIKE ? ESCAPE '\\' OR c.last_name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\')";
+            $where .= " AND (c.first_name LIKE ? ESCAPE '\\' OR c.last_name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\')";
             $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
             $params = [$like, $like, $like];
         }
-        $sql .= " ORDER BY $col $dir, c.id ASC";
+
+        // Même filtre pour le COUNT que pour la page affichée : la pagination reste cohérente avec la recherche.
+        $total = (int) $this->db->fetchField("SELECT COUNT(*) FROM customers c WHERE $where", $params);
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = max(1, (int) ($q->page ?? 1)); // page absente/invalide (0, négative, non numérique) => 1
+        $page = min($page, $totalPages); // page trop grande => dernière page, jamais d'erreur
+        $offset = ($page - 1) * self::PER_PAGE;
+
+        $sql = "SELECT c.id, c.first_name, c.last_name, c.phone, c.address, c.created_at,
+                       (SELECT COUNT(*) FROM animals a WHERE a.customer_id = c.id AND a.deleted_at IS NULL) AS nb_animaux
+                FROM customers c WHERE $where
+                ORDER BY $col $dir, c.id ASC
+                LIMIT ? OFFSET ?";
+        $rows = $this->db->fetchAll($sql, array_merge($params, [self::PER_PAGE, $offset]));
 
         $this->app->render('customers/index', $this->auth->view([
-            'customers' => $this->db->fetchAll($sql, $params),
+            'customers' => array_map(static fn ($r) => is_array($r) ? $r : $r->getData(), $rows),
             'search' => $search,
-            'tri' => array_key_exists($sortKey, self::SORTS) ? $sortKey : 'nom',
-            'ordre' => strtolower($dir),
+            'tri' => $tri,
+            'ordre' => $ordre,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'totalCount' => $total,
         ]));
     }
 

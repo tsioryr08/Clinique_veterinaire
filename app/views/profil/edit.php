@@ -14,4 +14,5 @@
         <?php if (isset($errors['address'])): ?><span class="err"><?= e($errors['address']) ?></span><?php endif; ?>
         <p><button type="submit">Enregistrer</button></p>
     </form>
+    <p><a href="<?= e($base_url) ?>profil/mot-de-passe">Changer mon mot de passe</a></p>
 </div>

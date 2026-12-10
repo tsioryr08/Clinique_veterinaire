@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AccueilController;
+use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\CustomerController;
 use App\Controller\HomeController;
@@ -37,6 +38,19 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/profil', [ProfilController::class, 'show']);
         $router->post('/profil', [ProfilController::class, 'save']);
+        $router->get('/profil/mot-de-passe', [ProfilController::class, 'passwordForm']);
+        $router->post('/profil/mot-de-passe', [ProfilController::class, 'updatePassword']);
+    }, [AuthMiddleware::class]);
+
+    $router->group('/animaux', function (Router $router) {
+        $router->get('', [AnimalController::class, 'index']);
+        $router->get('/nouveau', [AnimalController::class, 'createForm']);
+        $router->post('', [AnimalController::class, 'store']);
+        $router->get('/photos/@id:[0-9]+', [AnimalController::class, 'photo']);
+        $router->post('/photos/@id:[0-9]+/supprimer', [AnimalController::class, 'deletePhoto']);
+        $router->get('/@id:[0-9]+', [AnimalController::class, 'show']);
+        $router->get('/@id:[0-9]+/modifier', [AnimalController::class, 'editForm']);
+        $router->post('/@id:[0-9]+/modifier', [AnimalController::class, 'update']);
     }, [AuthMiddleware::class]);
 
     $router->group('/clients', function (Router $router) {

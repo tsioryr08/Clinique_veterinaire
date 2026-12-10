@@ -258,6 +258,19 @@ main.container { padding-top: 2rem; padding-bottom: 3rem; }
     object-fit: cover;
     background: var(--color-primary-light);
 }
+
+/* Remplacement local quand aucune photo n'est disponible (jamais de lien externe, CSP 'self' uniquement). */
+.img-placeholder {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+}
+.img-placeholder svg { width: 2.5rem; height: 2.5rem; opacity: .6; }
+.about-grid .img-placeholder { aspect-ratio: 16 / 10; border-radius: var(--radius); }
 .service-card .body { padding: 1.1rem 1.25rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
 .service-card h3 { font-size: 1.1rem; margin: 0; }
 .service-card p { color: var(--color-muted); font-size: .92rem; margin: 0; flex: 1; }
@@ -355,6 +368,29 @@ input, select, textarea {
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--color-border); }
 .table-wrap { overflow-x: auto; }
+
+/* ---------- Pagination ---------- */
+.pagination { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: 1rem; }
+.pagination a, .pagination .current {
+    padding: .35rem .7rem;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    text-decoration: none;
+    color: var(--color-text);
+    font-size: .9rem;
+}
+.pagination a:hover { background: var(--color-primary-light); }
+.pagination .current { background: var(--color-primary); color: #fff; border-color: var(--color-primary); font-weight: 600; }
+
+/* ---------- Photos d'animaux ---------- */
+.thumb-cell { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; display: block; background: var(--color-primary-light); }
+.thumb-placeholder { width: 56px; height: 56px; border-radius: 8px; background: var(--color-primary-light); display: flex; align-items: center; justify-content: center; color: var(--color-primary-dark); }
+.thumb-placeholder svg { width: 1.4rem; height: 1.4rem; opacity: .6; }
+.photo-gallery { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.photo-gallery figure { margin: 0; width: 140px; }
+.photo-gallery img { width: 140px; height: 140px; object-fit: cover; border-radius: var(--radius); display: block; }
+.photo-gallery figcaption { margin-top: .35rem; text-align: center; }
+.photo-gallery figcaption button { font-size: .8rem; }
 
 /* ---------- Messages flash ---------- */
 .flash {

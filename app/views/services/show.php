@@ -13,7 +13,13 @@ if (!empty($service['duration_minutes'])) {
 <div class="service-detail">
     <p class="muted"><a href="<?= e($base_url) ?>#services">&larr; Tous les services</a></p>
 
-    <img class="thumb" src="<?= e($base_url) ?>img/<?= e($service['image'] ?? 'services/placeholder.jpg') ?>" alt="<?= e($service['name']) ?>">
+    <?php if (!empty($service['image'])): ?>
+        <img class="thumb" src="<?= e($base_url) ?>img/<?= e($service['image']) ?>" alt="<?= e($service['name']) ?>, photo illustrant ce service">
+    <?php else: ?>
+        <div class="img-placeholder thumb" role="img" aria-label="Photo du service <?= e($service['name']) ?> non disponible">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>
+        </div>
+    <?php endif; ?>
 
     <h1><?= e($service['name']) ?></h1>
 
