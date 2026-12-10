@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Utils\Auth;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\View;
@@ -88,6 +89,33 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+
+// ---------------------------------------------------------------------------
+// Pages d'erreur 403 / 404 personnalisées (même layout que le reste du site).
+// notFound() délègue à halt(404, ...) : un seul rendu pour les deux origines
+// (route inexistante, et nos propres appels halt(404/403, ...) dans le code).
+// ---------------------------------------------------------------------------
+$app->map('halt', function (int $code = 200, string $message = '', bool $actuallyExit = true) use ($app, $viewRenderer, $session, $config) {
+    if ($app->response()->getHeader('Cache-Control') === null) {
+        $app->response()->cache(0);
+    }
+    if ($code === 403 || $code === 404) {
+        $auth = new Auth($session, $config, $app);
+        $html = $viewRenderer->render('errors/' . $code, $auth->view(['detail' => $message]));
+        $app->response()->clearBody()->status($code);
+        $app->response()->write($html)->send();
+    } else {
+        $app->response()->clearBody()->status($code);
+        $app->response()->write($message)->send();
+    }
+    if ($actuallyExit === true) {
+        exit(); // @codeCoverageIgnore
+    }
+});
+
+$app->map('notFound', function () use ($app) {
+    $app->halt(404, '');
+});
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
