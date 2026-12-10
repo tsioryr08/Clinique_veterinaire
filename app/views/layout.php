@@ -43,6 +43,7 @@ $csp_nonce = $csp_nonce ?? '';
                     <a href="<?= e($base_url) ?>animaux">Mes animaux</a>
                 <?php endif; ?>
                 <?php if ($user): ?>
+                    <a href="<?= e($base_url) ?>historique">Historique</a>
                     <a href="<?= e($base_url) ?>profil">Mon profil</a>
                     <span class="nav-user"><?= e($user['email']) ?> (<?= e($user['role']) ?>)</span>
                     <form class="inline" method="post" action="<?= e($base_url) ?>logout">

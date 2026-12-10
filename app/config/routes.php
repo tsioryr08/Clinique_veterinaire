@@ -13,6 +13,7 @@ use App\Controller\AdminController;
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\CustomerController;
+use App\Controller\HistoriqueController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
@@ -57,6 +58,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/@id:[0-9]+', [AnimalController::class, 'show']);
         $router->get('/@id:[0-9]+/modifier', [AnimalController::class, 'editForm']);
         $router->post('/@id:[0-9]+/modifier', [AnimalController::class, 'update']);
+    }, [AuthMiddleware::class]);
+
+    $router->group('', function (Router $router) {
+        $router->get('/historique', [HistoriqueController::class, 'index']);
     }, [AuthMiddleware::class]);
 
     $router->group('/clients', function (Router $router) {
