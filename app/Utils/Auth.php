@@ -15,7 +15,7 @@ class Auth
     public const ROLES = ['user', 'manager', 'admin'];
 
     /** Déconnexion après 30 minutes sans activité. */
-    public const IDLE_TIMEOUT = 1800;
+    public const IDLE_TIMEOUT = 300;
     /** Déconnexion forcée après 8 heures, même en cas d'activité. */
     public const ABSOLUTE_TIMEOUT = 28800;
     /** Mise à jour de l'horodatage d'activité au plus une fois par minute (évite une écriture par requête). */

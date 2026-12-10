@@ -26,7 +26,10 @@ $sortColumns = ['nom' => 'Nom', 'prenom' => 'Prénom', 'tel' => 'Téléphone', '
             <tr>
                 <td><?= e($c['last_name']) ?></td><td><?= e($c['first_name']) ?></td><td><?= e($c['phone']) ?></td>
                 <td><?= e($c['nb_animaux']) ?></td><td><?= e(substr((string) $c['created_at'], 0, 10)) ?></td>
-                <td><a href="<?= e($base_url) ?>clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td>
+                <td>
+                    <a href="<?= e($base_url) ?>clients/<?= (int) $c['id'] ?>">Voir</a> ·
+                    <a href="<?= e($base_url) ?>clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a>
+                </td>
             </tr>
             <?php endforeach; ?>
         <?php endif; ?>

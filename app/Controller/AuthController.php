@@ -11,6 +11,9 @@ use flight\Engine;
 
 class AuthController
 {
+    /** Durée de vie d'un jeton de réinitialisation de mot de passe. */
+    private const RESET_TOKEN_TTL = 1800; // 30 minutes
+
     private Engine $app;
     private Auth $auth;
     private SimplePdo $db;
@@ -125,5 +128,109 @@ class AuthController
         }
         $this->auth->logout();
         $this->app->redirect('/login');
+    }
+
+    public function forgotPasswordForm(): void
+    {
+        $this->app->render('auth/forgot_password', $this->auth->view(['sent' => false, 'token' => null]));
+    }
+
+    /**
+     * Génère un jeton de réinitialisation à usage unique, stocké haché.
+     * Limitation de démonstration (pas d'envoi d'e-mail réel) : le jeton en clair
+     * est renvoyé à la vue et journalisé, pour pouvoir tester le flux complet.
+     */
+    public function forgotPassword(): void
+    {
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $email = strtolower(trim((string) ($d->email ?? '')));
+
+        $token = null;
+        $row = $email !== '' ? $this->db->fetchRow(
+            'SELECT id FROM users WHERE email = ? AND deleted_at IS NULL',
+            [$email]
+        ) : null;
+        if ($row !== null) {
+            $userId = (int) $row['id'];
+            // Un seul jeton valide à la fois : les précédents, non utilisés, sont invalidés.
+            $this->db->runQuery('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL', [$userId]);
+
+            $token = bin2hex(random_bytes(32));
+            $this->db->insert('password_resets', [
+                'user_id' => $userId,
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => time() + self::RESET_TOKEN_TTL,
+            ]);
+
+            error_log('[DEMO reinitialisation mot de passe] email=' . $email . ' token=' . $token);
+        }
+
+        $this->app->render('auth/forgot_password', $this->auth->view(['sent' => true, 'token' => $token]));
+    }
+
+    public function resetPasswordForm(): void
+    {
+        $token = (string) ($this->app->request()->query->token ?? '');
+        $this->app->render('auth/reset_password', $this->auth->view([
+            'token' => $token,
+            'valid' => $this->findResetUserId($token) !== null,
+            'errors' => [],
+        ]));
+    }
+
+    public function resetPassword(): void
+    {
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $token = (string) ($d->token ?? '');
+        $new = (string) ($d->new_password ?? '');
+        $confirm = (string) ($d->new_password_confirm ?? '');
+
+        $userId = $this->findResetUserId($token);
+        if ($userId === null) {
+            $this->app->render('auth/reset_password', $this->auth->view(['token' => $token, 'valid' => false, 'errors' => []]));
+            return;
+        }
+
+        $errors = [];
+        if (strlen($new) < 8) {
+            $errors['new_password'] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        }
+        if ($new !== $confirm) {
+            $errors['new_password_confirm'] = 'Les mots de passe ne correspondent pas.';
+        }
+        if ($errors !== []) {
+            $this->app->render('auth/reset_password', $this->auth->view(['token' => $token, 'valid' => true, 'errors' => $errors]));
+            return;
+        }
+
+        $user = $this->db->fetchRow('SELECT email, role FROM users WHERE id = ?', [$userId]);
+        $this->db->update('users', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$userId]);
+        $this->db->runQuery('UPDATE password_resets SET used_at = ? WHERE token_hash = ?', [date('c'), hash('sha256', $token)]);
+
+        if ($user !== null) {
+            // Auth::login() régénère l'identifiant de session (nouveau privilège de fait).
+            $this->auth->login($userId, (string) $user['email'], (string) $user['role']);
+        }
+        $this->auth->flash('ok', 'Mot de passe réinitialisé.');
+        $this->app->redirect('/');
+    }
+
+    /** Jeton valide, non expiré, non utilisé -> id de l'utilisateur concerné, sinon null. */
+    private function findResetUserId(string $token): ?int
+    {
+        if ($token === '') {
+            return null;
+        }
+        $row = $this->db->fetchRow(
+            'SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?',
+            [hash('sha256', $token), time()]
+        );
+        return $row !== null ? (int) $row['user_id'] : null;
     }
 }

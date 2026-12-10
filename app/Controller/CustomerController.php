@@ -124,6 +124,39 @@ class CustomerController
         $this->app->redirect('/clients');
     }
 
+    /** Détail d'un client : coordonnées, animaux, historique des commandes. Gestionnaire/Admin (voir routes). */
+    public function show(string $id): void
+    {
+        $customerId = (int) $id;
+        $customer = $this->db->fetchRow(
+            'SELECT id, first_name, last_name, email, phone, address, created_at
+             FROM customers WHERE id = ? AND deleted_at IS NULL',
+            [$customerId]
+        );
+        if ($customer === null) {
+            $this->app->halt(404, 'Client introuvable.');
+            return;
+        }
+
+        $animals = $this->db->fetchAll(
+            'SELECT id, name, species, breed, birth_date FROM animals
+             WHERE customer_id = ? AND deleted_at IS NULL ORDER BY name',
+            [$customerId]
+        );
+        // Table "orders" minimale (voir schema/03_orders.sql) : seules id et date sont disponibles
+        // pour l'instant, le détail (produits, montants) dépend du module catalogue du binôme.
+        $orders = $this->db->fetchAll(
+            'SELECT id, created_at FROM orders WHERE customer_id = ? AND deleted_at IS NULL ORDER BY created_at DESC',
+            [$customerId]
+        );
+
+        $this->app->render('customers/show', $this->auth->view([
+            'customer' => $customer->getData(),
+            'animals' => array_map(static fn ($r) => is_array($r) ? $r : $r->getData(), $animals),
+            'orders' => array_map(static fn ($r) => is_array($r) ? $r : $r->getData(), $orders),
+        ]));
+    }
+
     public function confirmDelete(string $id): void
     {
         $c = $this->db->fetchRow(

@@ -33,6 +33,10 @@ $router->group('', function (Router $router) use ($config) {
     $router->post('/login', [AuthController::class, 'login']);
     $router->get('/register', [AuthController::class, 'registerForm']);
     $router->post('/register', [AuthController::class, 'register']);
+    $router->get('/mot-de-passe-oublie', [AuthController::class, 'forgotPasswordForm']);
+    $router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);
+    $router->get('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPasswordForm']);
+    $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword']);
 
     $router->group('', function (Router $router) {
         $router->post('/logout', [AuthController::class, 'logout']);
@@ -57,6 +61,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('', [CustomerController::class, 'index']);
         $router->get('/nouveau', [CustomerController::class, 'createForm']);
         $router->post('', [CustomerController::class, 'store']);
+        $router->get('/@id:[0-9]+', [CustomerController::class, 'show']);
         $router->get('/@id:[0-9]+/supprimer', [CustomerController::class, 'confirmDelete']);
         $router->post('/@id:[0-9]+/supprimer', [CustomerController::class, 'delete']);
     }, [ManagerMiddleware::class]);

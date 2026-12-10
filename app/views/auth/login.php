@@ -10,5 +10,6 @@
         <label>Mot de passe <input type="password" name="password" required></label>
         <p><button type="submit">Se connecter</button></p>
     </form>
+    <p class="muted"><a href="<?= e($base_url) ?>mot-de-passe-oublie">Mot de passe oublié ?</a></p>
     <p class="muted">Pas de compte ? <a href="<?= e($base_url) ?>register">S'inscrire</a></p>
 </div>
