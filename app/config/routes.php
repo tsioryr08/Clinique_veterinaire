@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AccueilController;
+use App\Controller\AdminController;
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\CustomerController;
@@ -16,6 +17,7 @@ use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ServiceController;
+use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -65,6 +67,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/@id:[0-9]+/supprimer', [CustomerController::class, 'confirmDelete']);
         $router->post('/@id:[0-9]+/supprimer', [CustomerController::class, 'delete']);
     }, [ManagerMiddleware::class]);
+
+    $router->group('/admin', function (Router $router) {
+        $router->get('/comptes', [AdminController::class, 'users']);
+    }, [AdminMiddleware::class]);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
