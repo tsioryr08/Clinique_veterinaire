@@ -10,7 +10,7 @@
  *     → Flight::app()
  *     → config.php (literals) + Config::mergeEnv
  *     → apply flight.* / timezone / CSP nonce
- *     → services.php (Tracy, SimplePdo, Twig, Session, Dice)
+ *     → services.php (Tracy, SimplePdo, native View, Session, Dice)
  *     → routes.php
  *     → $app->start()
  */
@@ -63,11 +63,11 @@ $app->set('flight.log_errors', true);
 // Let Tracy handle errors when debug is on
 $app->set('flight.handle_errors', $config->isDebug() === false);
 $app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'views');
-$app->set('flight.views.extension', '.twig');
+$app->set('flight.views.extension', '.php');
 $app->set('flight.content_length', false);
 // Harden: do not allow X-HTTP-Method-Override / _method spoofing unless you need it
 $app->set('flight.allow_method_override', false);
-// Harden: keep native View templates inside flight.views.path (Twig has its own loader root).
+// Harden: keep rendered templates inside flight.views.path (enforced again by App\Utils\View).
 // Harmless on older core that ignores the key; applied when flightphp/core supports it.
 $app->set('flight.views.restrict_to_path', true);
 

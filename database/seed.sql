@@ -1,0 +1,97 @@
+-- >>> 01_personnes.sql
+-- Comptes de démonstration (mot de passe : Clinique2026!)
+INSERT INTO users (id, email, password_hash, role) VALUES
+(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin'),
+(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager'),
+(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user'),
+(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user');
+
+INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
+(1, 3,    'Hanta',   'Rakoto',      'hanta@example.mg', '034 11 222 33', 'Antananarivo, Analakely'),
+(2, 4,    'Mamy',    'Andria',      'mamy@example.mg',  '032 22 333 44', 'Antananarivo, Ivandry'),
+(3, NULL, 'Voahirana','Rasoa',      NULL,               '033 33 444 55', 'Antananarivo, Ankorondrano'),
+(4, NULL, 'Fanja',   'Randria',     NULL,               '034 44 555 66', 'Antananarivo, Isoraka'),
+(5, NULL, 'Tojo',    'Rabe',        NULL,               '032 55 666 77', 'Antananarivo, Andoharanofotsy');
+
+INSERT INTO animals (id, customer_id, name, species, breed, birth_date) VALUES
+(1, 1, 'Rex',    'Chien', 'Berger allemand', '2019-04-12'),
+(2, 1, 'Mimi',   'Chat',  'Européen',        '2021-08-03'),
+(3, 2, 'Bella',  'Chien', 'Labrador',        '2020-01-25'),
+(4, 3, 'Tigre',  'Chat',  'Siamois',         '2018-11-30'),
+(5, 3, 'Rocky',  'Chien', 'Boxer',           '2022-06-14'),
+(6, 4, 'Coco',   'Oiseau','Perroquet gris',  '2017-03-09'),
+(7, 5, 'Luna',   'Chat',  'Persan',          '2023-02-18'),
+(8, 5, 'Max',    'Chien', 'Croisé',          '2021-12-01');
+
+-- >>> 02_services.sql
+-- Services proposés (vitrine publique). Prix provisoires à confirmer — voir README.
+INSERT INTO services (id, slug, name, short_description, description, price_from, duration_minutes, image, is_active, sort_order) VALUES
+(1, 'consultation-generale',
+    'Consultation générale',
+    'Examen général, diagnostic et suivi de la santé de votre animal.',
+    'Un examen complet de votre animal par l''un de nos vétérinaires : prise des constantes, auscultation, palpation et échange sur ses habitudes de vie. C''est le point de départ pour tout nouveau symptôme, bilan de routine ou avis avant une intervention. En fin de consultation, un plan de suivi clair vous est remis (traitement, examens complémentaires si besoin, prochaine visite).',
+    20000, 30, 'services/consultation.webp', 1, 1),
+(2, 'vaccination',
+    'Vaccination',
+    'Vaccins et rappels pour chiens, chats et autres animaux de compagnie.',
+    'Primo-vaccination ou rappel annuel, nous établissons avec vous un protocole adapté à l''espèce, à l''âge et au mode de vie de votre animal (carré, parvovirose, rage, typhus, coryza...). Un carnet de santé à jour vous est remis et la prochaine échéance vous est rappelée.',
+    30000, 15, 'services/vaccin.webp', 1, 2),
+(3, 'toilettage',
+    'Toilettage',
+    'Bain, coupe et soins d''hygiène pour un pelage sain.',
+    'Bain avec shampoing adapté, démêlage, coupe ou tonte selon la race, nettoyage des oreilles et coupe des griffes. Un moment de soin complet qui permet aussi à notre équipe de repérer d''éventuels problèmes de peau ou de parasites externes. Le tarif varie selon la taille et le type de poil de l''animal (voir le détail ci-dessous).',
+    25000, 60, 'services/toilettage.webp', 1, 3),
+(4, 'sterilisation-chirurgie',
+    'Stérilisation / chirurgie',
+    'Stérilisation et interventions chirurgicales courantes.',
+    'Stérilisations (chiennes, chiens, chattes, chats) et chirurgies courantes réalisées au bloc opératoire de la clinique, sous anesthésie surveillée. Un bilan pré-opératoire et des explications détaillées sur les suites post-opératoires vous sont systématiquement proposés avant toute intervention.',
+    150000, 120, 'services/chirurgien.webp', 1, 4),
+(5, 'soins-dentaires',
+    'Soins dentaires',
+    'Détartrage et soins bucco-dentaires sous contrôle vétérinaire.',
+    'Le tartre et les maladies parodontales sont une cause fréquente d''inconfort chez le chien et le chat. Nous proposons un détartrage complet sous anesthésie contrôlée, avec polissage, et un bilan de l''état général de la dentition pour prévenir les récidives.',
+    45000, 45, 'services/dentaire.webp', 1, 5),
+(6, 'pension-garde',
+    'Pension / garde',
+    'Garde de votre animal en toute sécurité pendant votre absence.',
+    'Hébergement surveillé pour chiens et chats pendant vos déplacements : alimentation adaptée, espace propre et sécurisé, et surveillance vétérinaire sur place en cas de besoin. Le tarif indiqué est une base par jour ; il varie selon la durée et les besoins spécifiques de l''animal (nous consulter).',
+    15000, NULL, 'services/pension.webp', 1, 6),
+(7, 'pharmacie-alimentation',
+    'Pharmacie et alimentation',
+    'Médicaments, antiparasitaires, croquettes et accessoires.',
+    'Notre pharmacie propose les traitements prescrits par nos vétérinaires, les antiparasitaires externes et internes, ainsi qu''une sélection d''aliments et d''accessoires adaptés à chaque animal. Notre équipe vous conseille selon l''âge, le poids et l''état de santé de votre compagnon.',
+    5000, NULL, 'services/pharmacie.webp', 1, 7);
+
+-- Variantes de prix pour le toilettage (service_id = 3)
+INSERT INTO service_options (service_id, label, price, sort_order) VALUES
+(3, 'Chat', 20000, 1),
+(3, 'Petit chien (moins de 10 kg)', 25000, 2),
+(3, 'Chien moyen (10 à 25 kg)', 32000, 3),
+(3, 'Grand chien (plus de 25 kg)', 40000, 4);
+
+-- >>> 04_clients_demo.sql
+-- Module Tsiory : clients fictifs supplémentaires, pour tester la pagination de /clients.
+-- Ids 6 à 25 explicitement fixés : les ids 1 à 5 (utilisés dans 01_personnes.sql) ne sont jamais touchés.
+-- Aucun compte (user_id NULL) : clients connus seulement à la réception.
+INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
+(6,  NULL, 'Noro',      'Rabenja',    NULL, '034 10 101 01', 'Antananarivo, Antanimena'),
+(7,  NULL, 'Rivo',      'Andrianaly', NULL, '032 10 202 02', 'Antananarivo, Ambohipo'),
+(8,  NULL, 'Hery',      'Rasolofo',   NULL, '033 10 303 03', 'Antananarivo, Tsaralalàna'),
+(9,  NULL, 'Lalaina',   'Rakotondra', NULL, '034 10 404 04', 'Antananarivo, Ampasampito'),
+(10, NULL, 'Mino',      'Razafy',     NULL, '032 10 505 05', 'Antananarivo, Itaosy'),
+(11, NULL, 'Tahiana',   'Rabary',     NULL, '033 10 606 06', 'Antananarivo, Ambohimanarina'),
+(12, NULL, 'Zo',        'Randrianja', NULL, '034 10 707 07', 'Antananarivo, Ankadifotsy'),
+(13, NULL, 'Ony',       'Ravelo',     NULL, '032 10 808 08', 'Antananarivo, Mahamasina'),
+(14, NULL, 'Ravo',      'Rakotoson',  NULL, '033 10 909 09', 'Antananarivo, Ampandrana'),
+(15, NULL, 'Seta',      'Andriamanana', NULL, '034 10 111 11', 'Antananarivo, Faravohitra'),
+(16, NULL, 'Niry',      'Rakotobe',   NULL, '032 10 222 22', 'Antananarivo, Besarety'),
+(17, NULL, 'Dera',      'Rasoanaivo', NULL, '033 10 333 33', 'Antananarivo, Soavimasoandro'),
+(18, NULL, 'Anja',      'Razanadrakoto', NULL, '034 10 444 44', 'Antananarivo, Alasora'),
+(19, NULL, 'Hasina',    'Randriamora', NULL, '032 10 555 55', 'Antananarivo, Avaradoha'),
+(20, NULL, 'Fenitra',   'Rakotonirina', NULL, '033 10 666 66', 'Antananarivo, Ankatso'),
+(21, NULL, 'Mamitiana', 'Rabe',       NULL, '034 10 777 77', 'Antananarivo, Andravoahangy'),
+(22, NULL, 'Sitraka',   'Rasolonjatovo', NULL, '032 10 888 88', 'Antananarivo, Antohomadinika'),
+(23, NULL, 'Voninavoko', 'Ramiandrisoa', NULL, '033 10 999 99', 'Antananarivo, Ankadindramamy'),
+(24, NULL, 'Lova',      'Ratsimbazafy', NULL, '034 10 123 12', 'Antananarivo, Ivato'),
+(25, NULL, 'Andry',     'Rakotomalala', NULL, '032 10 456 45', 'Antananarivo, Mandroseza');
+

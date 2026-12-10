@@ -19,3 +19,9 @@
 /fuel/app/logs/*/*/*
 /fuel/app/cache/*/*
 /fuel/app/config/crypt.php
+
+/database/*.sqlite
+
+# Photos d'animaux envoyées par les utilisateurs : jamais dans Git.
+/storage/animals/*
+!/storage/animals/.gitkeep
