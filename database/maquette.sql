@@ -90,6 +90,22 @@ CREATE TABLE service_options (
 CREATE INDEX idx_services_slug ON services(slug);
 CREATE INDEX idx_service_options_service ON service_options(service_id);
 
+-- >>> 03_orders.sql
+-- Table "orders" minimale, créée ici (à la demande du propriétaire du projet)
+-- uniquement pour pouvoir bloquer la suppression d'un client ayant des
+-- commandes enregistrées (voir CustomerController::delete()). Le schéma
+-- complet du module catalogue/commandes (products, categories, order_lines,
+-- statut, montants...) reste à livrer séparément par le binôme ; cette table
+-- ne préjuge pas de ses colonnes au-delà du lien vers customers nécessaire ici.
+CREATE TABLE orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TEXT
+);
+
+CREATE INDEX idx_orders_customer ON orders(customer_id);
+
 
 -- DONNEES
 -- >>> 01_personnes.sql
@@ -188,4 +204,11 @@ INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address
 (23, NULL, 'Voninavoko', 'Ramiandrisoa', NULL, '033 10 999 99', 'Antananarivo, Ankadindramamy'),
 (24, NULL, 'Lova',      'Ratsimbazafy', NULL, '034 10 123 12', 'Antananarivo, Ivato'),
 (25, NULL, 'Andry',     'Rakotomalala', NULL, '032 10 456 45', 'Antananarivo, Mandroseza');
+
+-- >>> 05_commandes_demo.sql
+-- Commande de démonstration : sert à tester la protection à la suppression
+-- pour un client qui a une commande mais aucun animal (client 6, "Noro
+-- Rabenja", défini dans seed/04_clients_demo.sql — d'où le tri "05" après "04").
+INSERT INTO orders (id, customer_id) VALUES
+(1, 6);
 
