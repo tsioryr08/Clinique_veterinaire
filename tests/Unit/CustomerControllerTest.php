@@ -223,4 +223,33 @@ class CustomerControllerTest extends TestCase
 
         (new CustomerController($app, $this->mockAuth(), $this->db))->confirmDelete('5');
     }
+
+    public function testShowDisplaysCustomerWithAnimalsAndOrders(): void
+    {
+        $this->db->insert('animals', ['customer_id' => 1, 'name' => 'Rex', 'species' => 'Chien']);
+        $this->db->insert('orders', ['customer_id' => 1]);
+
+        $app = $this->mockApp([]);
+        $app->expects($this->once())->method('render')->with(
+            'customers/show',
+            $this->callback(static fn (array $d) => $d['customer']['id'] === 1
+                && count($d['animals']) === 1 && $d['animals'][0]['name'] === 'Rex'
+                && count($d['orders']) === 1)
+        );
+
+        (new CustomerController($app, $this->mockAuth(), $this->db))->show('1');
+    }
+
+    public function testShowReturns404ForUnknownOrSoftDeletedCustomer(): void
+    {
+        $this->db->update('customers', ['deleted_at' => date('c')], 'id = ?', [2]);
+
+        $app = $this->mockApp([]);
+        $app->expects($this->never())->method('render');
+        $app->expects($this->exactly(2))->method('halt')->with(404, $this->anything());
+
+        $controller = new CustomerController($app, $this->mockAuth(), $this->db);
+        $controller->show('999');
+        $controller->show('2');
+    }
 }
