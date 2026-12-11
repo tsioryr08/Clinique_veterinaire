@@ -11,6 +11,9 @@ use flight\Engine;
 /** Coordonnées de l'utilisateur connecté (sa propre fiche client uniquement). */
 class ProfilController
 {
+    /** Durée de vie d'un jeton de vérification d'adresse e-mail. */
+    private const VERIFY_TOKEN_TTL = 86400; // 24 heures
+
     private Engine $app;
     private Auth $auth;
     private SimplePdo $db;
@@ -109,5 +112,66 @@ class ProfilController
         $this->auth->login($uid, (string) ($user['email'] ?? ''), (string) ($user['role'] ?? 'user'));
         $this->auth->flash('ok', 'Mot de passe modifié.');
         $this->app->redirect('/profil');
+    }
+
+    /**
+     * Demande de changement d'adresse e-mail : ne modifie PAS users.email ici.
+     * Un jeton est envoyé à la NOUVELLE adresse ; l'ancienne reste active tant
+     * que ce jeton n'a pas été confirmé (voir AuthController::confirmEmail()).
+     * Limitation de démonstration (pas d'envoi d'e-mail réel) : le jeton en
+     * clair est renvoyé à la vue et journalisé.
+     */
+    public function changeEmail(): void
+    {
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $user = $this->auth->user();
+        $uid = (int) ($user['id'] ?? 0);
+        $newEmail = strtolower(trim((string) ($d->new_email ?? '')));
+
+        $errors = [];
+        if (filter_var($newEmail, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['new_email'] = 'Adresse e-mail invalide.';
+        } elseif ($newEmail === strtolower((string) ($user['email'] ?? ''))) {
+            $errors['new_email'] = 'C\'est déjà votre adresse actuelle.';
+        } elseif ($this->db->fetchRow('SELECT id FROM users WHERE email = ?', [$newEmail]) !== null) {
+            $errors['new_email'] = 'Cette adresse est déjà utilisée par un autre compte.';
+        }
+
+        $customer = $this->db->fetchRow(
+            'SELECT first_name, last_name, phone, address FROM customers WHERE user_id = ? AND deleted_at IS NULL',
+            [$uid]
+        );
+        $old = $customer !== null ? $customer->getData() : [];
+
+        if ($errors !== []) {
+            $this->app->render('profil/edit', $this->auth->view([
+                'errors' => $errors,
+                'old' => $old,
+                'emailErrors' => $errors,
+                'emailToken' => null,
+            ]));
+            return;
+        }
+
+        $this->db->runQuery('DELETE FROM email_verifications WHERE user_id = ? AND used_at IS NULL', [$uid]);
+        $token = bin2hex(random_bytes(32));
+        $this->db->insert('email_verifications', [
+            'user_id' => $uid,
+            'email' => $newEmail,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => time() + self::VERIFY_TOKEN_TTL,
+        ]);
+        error_log('[DEMO changement email] user_id=' . $uid . ' nouvelle_adresse=' . $newEmail . ' token=' . $token);
+
+        $this->app->render('profil/edit', $this->auth->view([
+            'errors' => [],
+            'old' => $old,
+            'emailErrors' => [],
+            'emailToken' => $token,
+            'newEmail' => $newEmail,
+        ]));
     }
 }

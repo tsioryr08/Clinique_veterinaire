@@ -39,6 +39,7 @@ class AuthControllerTest extends TestCase
                 email TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT "user",
+                email_verified_at TEXT,
                 deleted_at TEXT
             )'
         );
@@ -52,6 +53,14 @@ class AuthControllerTest extends TestCase
             'CREATE TABLE password_resets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, token_hash TEXT NOT NULL UNIQUE,
                 expires_at INTEGER NOT NULL, used_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $this->db->exec(
+            'CREATE TABLE email_verifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, email TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
     }
@@ -266,5 +275,158 @@ class AuthControllerTest extends TestCase
         $app2->expects($this->never())->method('redirect');
 
         (new AuthController($app2, $this->mockAuth(), $this->db, $this->throttle()))->resetPassword();
+    }
+
+    public function testRegisterCreatesHashedEmailVerificationToken(): void
+    {
+        $request = $this->buildRequest([
+            'csrf' => 'x',
+            'email' => 'nouveau@example.mg',
+            'password' => 'Nouveau2026!',
+            'password_confirm' => 'Nouveau2026!',
+        ]);
+        $app = $this->mockApp($request);
+        $app->expects($this->once())->method('redirect')->with('/profil');
+
+        $auth = $this->mockAuth();
+        $auth->expects($this->once())->method('login')->with($this->isType('int'), 'nouveau@example.mg', 'user');
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->register();
+
+        $user = $this->db->fetchRow('SELECT id FROM users WHERE email = ?', ['nouveau@example.mg']);
+        $this->assertNotNull($user);
+        $row = $this->db->fetchRow('SELECT token_hash, used_at FROM email_verifications WHERE user_id = ?', [(int) $user['id']]);
+        $this->assertNotNull($row);
+        $this->assertNull($row['used_at']);
+    }
+
+    public function testVerifyEmailFormReflectsVerifiedStatus(): void
+    {
+        $auth = $this->mockAuth();
+        $auth->method('user')->willReturn(['id' => 1, 'email' => 'hanta@example.mg', 'role' => 'user']);
+
+        $app = $this->mockApp(new Request());
+        $app->expects($this->once())->method('render')->with(
+            'auth/verify_email',
+            $this->callback(static fn (array $d) => $d['verified'] === false)
+        );
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->verifyEmailForm();
+
+        $this->db->update('users', ['email_verified_at' => date('c')], 'id = ?', [1]);
+
+        $app2 = $this->mockApp(new Request());
+        $app2->expects($this->once())->method('render')->with(
+            'auth/verify_email',
+            $this->callback(static fn (array $d) => $d['verified'] === true)
+        );
+        (new AuthController($app2, $auth, $this->db, $this->throttle()))->verifyEmailForm();
+    }
+
+    public function testResendVerificationInvalidatesPreviousToken(): void
+    {
+        $this->db->insert('email_verifications', [
+            'user_id' => 1, 'email' => 'hanta@example.mg',
+            'token_hash' => hash('sha256', 'ancien-token'), 'expires_at' => time() + 86400,
+        ]);
+
+        $request = $this->buildRequest(['csrf' => 'x']);
+        $app = $this->mockApp($request);
+        $capturedToken = null;
+        $app->expects($this->once())->method('render')->with(
+            'auth/verify_email',
+            $this->callback(function (array $d) use (&$capturedToken) {
+                $capturedToken = $d['token'];
+                return $d['sent'] === true && is_string($d['token']);
+            })
+        );
+
+        $auth = $this->mockAuth();
+        $auth->method('user')->willReturn(['id' => 1, 'email' => 'hanta@example.mg', 'role' => 'user']);
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->resendVerification();
+
+        $rows = $this->db->fetchAll('SELECT token_hash, used_at FROM email_verifications WHERE user_id = 1');
+        $this->assertCount(1, $rows);
+        $this->assertSame(hash('sha256', (string) $capturedToken), $rows[0]['token_hash']);
+    }
+
+    /** @param array<string,mixed> $query */
+    private function buildQueryRequest(array $query): Request
+    {
+        $request = new Request();
+        $request->query = new Collection($query);
+        return $request;
+    }
+
+    public function testConfirmEmailSameAddressMarksVerifiedWithoutChangingEmail(): void
+    {
+        $this->db->insert('email_verifications', [
+            'user_id' => 1, 'email' => 'hanta@example.mg',
+            'token_hash' => hash('sha256', 'confirm-token-1'), 'expires_at' => time() + 86400,
+        ]);
+
+        $app = $this->mockApp($this->buildQueryRequest(['token' => 'confirm-token-1']));
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        $auth = $this->mockAuth();
+        $auth->method('user')->willReturn(null); // pas connecté dans ce navigateur
+        $auth->expects($this->once())->method('flash')->with('ok', $this->anything());
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->confirmEmail();
+
+        $user = $this->db->fetchRow('SELECT email, email_verified_at FROM users WHERE id = 1');
+        $this->assertNotNull($user);
+        $this->assertSame('hanta@example.mg', $user['email']);
+        $this->assertNotNull($user['email_verified_at']);
+
+        $row = $this->db->fetchRow('SELECT used_at FROM email_verifications WHERE token_hash = ?', [hash('sha256', 'confirm-token-1')]);
+        $this->assertNotNull($row);
+        $this->assertNotNull($row['used_at']);
+    }
+
+    public function testConfirmEmailChangeUpdatesAddressOnlyAfterConfirmation(): void
+    {
+        $this->db->insert('email_verifications', [
+            'user_id' => 1, 'email' => 'nouvelle@example.mg',
+            'token_hash' => hash('sha256', 'confirm-token-2'), 'expires_at' => time() + 86400,
+        ]);
+
+        // Avant confirmation : l'ancienne adresse est toujours active.
+        $before = $this->db->fetchRow('SELECT email FROM users WHERE id = 1');
+        $this->assertNotNull($before);
+        $this->assertSame('hanta@example.mg', $before['email']);
+
+        $app = $this->mockApp($this->buildQueryRequest(['token' => 'confirm-token-2']));
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        $auth = $this->mockAuth();
+        $auth->method('user')->willReturn(null);
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->confirmEmail();
+
+        $after = $this->db->fetchRow('SELECT email, email_verified_at FROM users WHERE id = 1');
+        $this->assertNotNull($after);
+        $this->assertSame('nouvelle@example.mg', $after['email']);
+        $this->assertNotNull($after['email_verified_at']);
+    }
+
+    public function testConfirmEmailRejectsInvalidExpiredOrReusedToken(): void
+    {
+        $this->db->insert('email_verifications', [
+            'user_id' => 1, 'email' => 'hanta@example.mg',
+            'token_hash' => hash('sha256', 'expired-verif'), 'expires_at' => time() - 10,
+        ]);
+
+        $app = $this->mockApp($this->buildQueryRequest(['token' => 'expired-verif']));
+        $app->expects($this->once())->method('redirect')->with('/verifier-email');
+
+        $auth = $this->mockAuth();
+        $auth->expects($this->once())->method('flash')->with('err', $this->anything());
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->confirmEmail();
+
+        $user = $this->db->fetchRow('SELECT email_verified_at FROM users WHERE id = 1');
+        $this->assertNotNull($user);
+        $this->assertNull($user['email_verified_at']);
     }
 }

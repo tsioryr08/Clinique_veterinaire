@@ -1,10 +1,13 @@
 -- >>> 01_personnes.sql
 -- Comptes de démonstration (mot de passe : Clinique2026!)
-INSERT INTO users (id, email, password_hash, role) VALUES
-(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin'),
-(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager'),
-(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user'),
-(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user');
+-- Adresses déjà vérifiées (email_verified_at) pour que les scénarios de
+-- démonstration existants (créer un animal, etc.) fonctionnent sans étape
+-- de vérification supplémentaire.
+INSERT INTO users (id, email, password_hash, role, email_verified_at) VALUES
+(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin',   CURRENT_TIMESTAMP),
+(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager', CURRENT_TIMESTAMP),
+(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP),
+(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP);
 
 INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
 (1, 3,    'Hanta',   'Rakoto',      'hanta@example.mg', '034 11 222 33', 'Antananarivo, Analakely'),
@@ -101,4 +104,26 @@ INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address
 -- Rabenja", défini dans seed/04_clients_demo.sql — d'où le tri "05" après "04").
 INSERT INTO orders (id, customer_id) VALUES
 (1, 6);
+
+-- >>> 06_historique_demo.sql
+-- Événements de démonstration pour tester /historique (filtres par animal,
+-- type et période). Animaux 1 à 8, déjà définis dans seed/01_personnes.sql.
+INSERT INTO animal_events (animal_id, type, event_date, description) VALUES
+(1, 'vaccination', '2025-03-10', 'Vaccin antirabique'),
+(1, 'visite',       '2025-09-02', 'Visite annuelle de contrôle'),
+(1, 'medicament',   '2026-01-15', 'Traitement antipuce'),
+(2, 'vaccination',  '2025-04-05', 'Vaccin typhus'),
+(2, 'visite',       '2026-02-01', 'Consultation : perte d''appétit'),
+(3, 'vaccination',  '2025-06-20', 'Vaccin antirabique'),
+(3, 'medicament',   '2025-11-11', 'Vermifuge'),
+(4, 'visite',       '2025-05-30', 'Consultation de routine'),
+(4, 'vaccination',  '2026-01-20', 'Rappel vaccin typhus'),
+(5, 'medicament',   '2025-08-14', 'Traitement anti-inflammatoire'),
+(5, 'visite',       '2026-03-01', 'Suivi post-opératoire'),
+(6, 'autre',        '2025-07-07', 'Contrôle du bec et des plumes'),
+(6, 'visite',       '2026-11-20', 'Consultation : toux'),
+(7, 'vaccination',  '2025-02-14', 'Vaccin typhus'),
+(7, 'medicament',   '2026-10-05', 'Traitement antiparasitaire'),
+(8, 'visite',       '2025-12-01', 'Visite annuelle de contrôle'),
+(8, 'vaccination',  '2026-09-18', 'Rappel vaccin antirabique');
 

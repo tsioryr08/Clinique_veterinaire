@@ -1,11 +1,15 @@
 -- SCHEMA
 -- >>> 01_personnes.sql
 -- Module Tsiory : comptes, clients, animaux
+-- email_verified_at ajouté pour la vérification d'adresse e-mail (voir
+-- schema/01f_email_verifications.sql et AuthController) : NULL = adresse
+-- non vérifiée, horodatage sinon.
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','manager','admin')),
+    email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TEXT
 );
@@ -62,6 +66,59 @@ CREATE TABLE login_attempts (
 CREATE INDEX idx_login_attempts_email ON login_attempts(email, attempted_at);
 CREATE INDEX idx_login_attempts_ip ON login_attempts(ip, attempted_at);
 
+-- >>> 01d_password_resets.sql
+-- Réinitialisation de mot de passe ("mot de passe oublié") : jeton à usage
+-- unique, à durée de vie courte, stocké haché (jamais en clair). Il n'y a pas
+-- d'envoi d'e-mail réel dans ce projet ; le jeton en clair est affiché à
+-- l'écran et journalisé — limitation de démonstration assumée (voir
+-- AuthController::forgotPassword()). Aucune donnée de démonstration.
+CREATE TABLE password_resets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,            -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_password_resets_user ON password_resets(user_id);
+
+-- >>> 01e_animal_events.sql
+-- Historique des animaux (vaccination, médicaments, visites, etc.), module
+-- Tsiory. Table dédiée et indépendante du catalogue/commandes du binôme.
+CREATE TABLE animal_events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    animal_id   INTEGER NOT NULL REFERENCES animals(id),
+    type        TEXT NOT NULL CHECK (type IN ('vaccination', 'medicament', 'visite', 'autre')),
+    event_date  TEXT NOT NULL,              -- AAAA-MM-JJ
+    description TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at  TEXT
+);
+
+CREATE INDEX idx_animal_events_animal ON animal_events(animal_id);
+CREATE INDEX idx_animal_events_date ON animal_events(event_date);
+
+-- >>> 01f_email_verifications.sql
+-- Vérification d'adresse e-mail : jeton à usage unique, à durée de vie
+-- courte, stocké haché (jamais en clair). Sert à la fois à la vérification
+-- initiale (inscription) et au changement d'adresse : "email" est l'adresse
+-- à valider. Tant que le jeton n'est pas confirmé, users.email n'est jamais
+-- modifié (l'ancienne adresse reste active). Pas d'envoi d'e-mail réel dans
+-- ce projet : le jeton en clair est affiché à l'écran et journalisé —
+-- limitation de démonstration assumée (voir AuthController).
+CREATE TABLE email_verifications (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    email      TEXT NOT NULL,              -- adresse à valider (nouvelle, en cas de changement)
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,           -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_email_verifications_user ON email_verifications(user_id);
+
 -- >>> 02_services.sql
 -- Module Tsiory : site public (vitrine des services)
 CREATE TABLE services (
@@ -110,11 +167,14 @@ CREATE INDEX idx_orders_customer ON orders(customer_id);
 -- DONNEES
 -- >>> 01_personnes.sql
 -- Comptes de démonstration (mot de passe : Clinique2026!)
-INSERT INTO users (id, email, password_hash, role) VALUES
-(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin'),
-(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager'),
-(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user'),
-(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user');
+-- Adresses déjà vérifiées (email_verified_at) pour que les scénarios de
+-- démonstration existants (créer un animal, etc.) fonctionnent sans étape
+-- de vérification supplémentaire.
+INSERT INTO users (id, email, password_hash, role, email_verified_at) VALUES
+(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin',   CURRENT_TIMESTAMP),
+(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager', CURRENT_TIMESTAMP),
+(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP),
+(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP);
 
 INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
 (1, 3,    'Hanta',   'Rakoto',      'hanta@example.mg', '034 11 222 33', 'Antananarivo, Analakely'),
@@ -211,4 +271,26 @@ INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address
 -- Rabenja", défini dans seed/04_clients_demo.sql — d'où le tri "05" après "04").
 INSERT INTO orders (id, customer_id) VALUES
 (1, 6);
+
+-- >>> 06_historique_demo.sql
+-- Événements de démonstration pour tester /historique (filtres par animal,
+-- type et période). Animaux 1 à 8, déjà définis dans seed/01_personnes.sql.
+INSERT INTO animal_events (animal_id, type, event_date, description) VALUES
+(1, 'vaccination', '2025-03-10', 'Vaccin antirabique'),
+(1, 'visite',       '2025-09-02', 'Visite annuelle de contrôle'),
+(1, 'medicament',   '2026-01-15', 'Traitement antipuce'),
+(2, 'vaccination',  '2025-04-05', 'Vaccin typhus'),
+(2, 'visite',       '2026-02-01', 'Consultation : perte d''appétit'),
+(3, 'vaccination',  '2025-06-20', 'Vaccin antirabique'),
+(3, 'medicament',   '2025-11-11', 'Vermifuge'),
+(4, 'visite',       '2025-05-30', 'Consultation de routine'),
+(4, 'vaccination',  '2026-01-20', 'Rappel vaccin typhus'),
+(5, 'medicament',   '2025-08-14', 'Traitement anti-inflammatoire'),
+(5, 'visite',       '2026-03-01', 'Suivi post-opératoire'),
+(6, 'autre',        '2025-07-07', 'Contrôle du bec et des plumes'),
+(6, 'visite',       '2026-11-20', 'Consultation : toux'),
+(7, 'vaccination',  '2025-02-14', 'Vaccin typhus'),
+(7, 'medicament',   '2026-10-05', 'Traitement antiparasitaire'),
+(8, 'visite',       '2025-12-01', 'Visite annuelle de contrôle'),
+(8, 'vaccination',  '2026-09-18', 'Rappel vaccin antirabique');
 

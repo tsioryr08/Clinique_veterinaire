@@ -42,6 +42,21 @@ class ProfilControllerTest extends TestCase
             'password_hash' => password_hash(self::OLD_PASSWORD, PASSWORD_DEFAULT),
             'role' => 'user',
         ]);
+
+        $this->db->exec(
+            'CREATE TABLE customers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE, first_name TEXT, last_name TEXT,
+                email TEXT, phone TEXT, address TEXT, deleted_at TEXT
+            )'
+        );
+
+        $this->db->exec(
+            'CREATE TABLE email_verifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, email TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
     }
 
     protected function tearDown(): void
@@ -159,5 +174,90 @@ class ProfilControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT role FROM users WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertSame('user', (string) $row->getData()['role']);
+    }
+
+    public function testChangeEmailRejectsSameAsCurrentAddress(): void
+    {
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'new_email' => 'hanta@example.mg']));
+        $app->expects($this->once())->method('render')->with(
+            'profil/edit',
+            $this->callback(static fn (array $d) => isset($d['emailErrors']['new_email']))
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->changeEmail();
+
+        $this->assertNull($this->db->fetchRow('SELECT id FROM email_verifications'));
+    }
+
+    public function testChangeEmailRejectsInvalidFormat(): void
+    {
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'new_email' => 'pas-une-adresse']));
+        $app->expects($this->once())->method('render')->with(
+            'profil/edit',
+            $this->callback(static fn (array $d) => isset($d['emailErrors']['new_email']))
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->changeEmail();
+    }
+
+    public function testChangeEmailRejectsAddressAlreadyUsedByAnotherAccount(): void
+    {
+        $this->db->insert('users', [
+            'email' => 'autre@example.mg',
+            'password_hash' => password_hash('Autre12345', PASSWORD_DEFAULT),
+            'role' => 'user',
+        ]);
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'new_email' => 'autre@example.mg']));
+        $app->expects($this->once())->method('render')->with(
+            'profil/edit',
+            $this->callback(static fn (array $d) => isset($d['emailErrors']['new_email']))
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->changeEmail();
+
+        $this->assertNull($this->db->fetchRow('SELECT id FROM email_verifications'));
+    }
+
+    public function testChangeEmailSuccessCreatesPendingTokenWithoutTouchingCurrentEmail(): void
+    {
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'new_email' => 'nouvelle@example.mg']));
+        $capturedToken = null;
+        $app->expects($this->once())->method('render')->with(
+            'profil/edit',
+            $this->callback(function (array $d) use (&$capturedToken) {
+                $capturedToken = $d['emailToken'];
+                return $d['emailErrors'] === [] && is_string($d['emailToken']) && $d['newEmail'] === 'nouvelle@example.mg';
+            })
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->changeEmail();
+
+        // L'adresse actuelle n'est pas modifiée tant que le nouveau jeton n'est pas confirmé.
+        $user = $this->db->fetchRow('SELECT email FROM users WHERE id = 1');
+        $this->assertNotNull($user);
+        $this->assertSame('hanta@example.mg', $user['email']);
+
+        $row = $this->db->fetchRow('SELECT token_hash, email, used_at FROM email_verifications WHERE user_id = 1');
+        $this->assertNotNull($row);
+        $this->assertSame('nouvelle@example.mg', $row['email']);
+        $this->assertSame(hash('sha256', (string) $capturedToken), $row['token_hash']);
+        $this->assertNull($row['used_at']);
+    }
+
+    public function testChangeEmailInvalidatesPreviousPendingToken(): void
+    {
+        $this->db->insert('email_verifications', [
+            'user_id' => 1, 'email' => 'premiere-demande@example.mg',
+            'token_hash' => hash('sha256', 'ancien'), 'expires_at' => time() + 86400,
+        ]);
+
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'new_email' => 'nouvelle@example.mg']));
+        $app->method('render');
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->changeEmail();
+
+        $rows = $this->db->fetchAll('SELECT email FROM email_verifications WHERE user_id = 1');
+        $this->assertCount(1, $rows);
+        $this->assertSame('nouvelle@example.mg', $rows[0]['email']);
     }
 }

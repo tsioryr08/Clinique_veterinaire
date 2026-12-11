@@ -1,10 +1,14 @@
 -- >>> 01_personnes.sql
 -- Module Tsiory : comptes, clients, animaux
+-- email_verified_at ajouté pour la vérification d'adresse e-mail (voir
+-- schema/01f_email_verifications.sql et AuthController) : NULL = adresse
+-- non vérifiée, horodatage sinon.
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','manager','admin')),
+    email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TEXT
 );
@@ -60,6 +64,59 @@ CREATE TABLE login_attempts (
 
 CREATE INDEX idx_login_attempts_email ON login_attempts(email, attempted_at);
 CREATE INDEX idx_login_attempts_ip ON login_attempts(ip, attempted_at);
+
+-- >>> 01d_password_resets.sql
+-- Réinitialisation de mot de passe ("mot de passe oublié") : jeton à usage
+-- unique, à durée de vie courte, stocké haché (jamais en clair). Il n'y a pas
+-- d'envoi d'e-mail réel dans ce projet ; le jeton en clair est affiché à
+-- l'écran et journalisé — limitation de démonstration assumée (voir
+-- AuthController::forgotPassword()). Aucune donnée de démonstration.
+CREATE TABLE password_resets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,            -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_password_resets_user ON password_resets(user_id);
+
+-- >>> 01e_animal_events.sql
+-- Historique des animaux (vaccination, médicaments, visites, etc.), module
+-- Tsiory. Table dédiée et indépendante du catalogue/commandes du binôme.
+CREATE TABLE animal_events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    animal_id   INTEGER NOT NULL REFERENCES animals(id),
+    type        TEXT NOT NULL CHECK (type IN ('vaccination', 'medicament', 'visite', 'autre')),
+    event_date  TEXT NOT NULL,              -- AAAA-MM-JJ
+    description TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at  TEXT
+);
+
+CREATE INDEX idx_animal_events_animal ON animal_events(animal_id);
+CREATE INDEX idx_animal_events_date ON animal_events(event_date);
+
+-- >>> 01f_email_verifications.sql
+-- Vérification d'adresse e-mail : jeton à usage unique, à durée de vie
+-- courte, stocké haché (jamais en clair). Sert à la fois à la vérification
+-- initiale (inscription) et au changement d'adresse : "email" est l'adresse
+-- à valider. Tant que le jeton n'est pas confirmé, users.email n'est jamais
+-- modifié (l'ancienne adresse reste active). Pas d'envoi d'e-mail réel dans
+-- ce projet : le jeton en clair est affiché à l'écran et journalisé —
+-- limitation de démonstration assumée (voir AuthController).
+CREATE TABLE email_verifications (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    email      TEXT NOT NULL,              -- adresse à valider (nouvelle, en cas de changement)
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,           -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_email_verifications_user ON email_verifications(user_id);
 
 -- >>> 02_services.sql
 -- Module Tsiory : site public (vitrine des services)
