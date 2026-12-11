@@ -26,6 +26,7 @@ final class AuditLog
     public const ORDER_SOFT_DELETED = 'order.soft_deleted';
     public const ORDER_RESTORED = 'order.restored';
     public const ORDER_HARD_DELETED = 'order.hard_deleted';
+    public const ORDER_STATUS_CHANGED = 'order.status_changed';
     public const ROLE_CHANGED = 'user.role_changed';
 
     /** Libellés pour le filtre de l'écran /admin/journal. */
@@ -40,6 +41,7 @@ final class AuditLog
         self::ORDER_SOFT_DELETED => 'Commande supprimée (logique)',
         self::ORDER_RESTORED => 'Commande restaurée',
         self::ORDER_HARD_DELETED => 'Commande supprimée définitivement',
+        self::ORDER_STATUS_CHANGED => 'Statut de commande modifié',
         self::ROLE_CHANGED => 'Changement de rôle',
     ];
 

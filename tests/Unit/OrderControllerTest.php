@@ -34,6 +34,7 @@ class OrderControllerTest extends TestCase
         $this->db->exec('CREATE TABLE order_appointments (order_id INTEGER, animal_id INTEGER, created_by INTEGER, starts_at TEXT, ends_at TEXT, status TEXT, payment_method TEXT, payment_status TEXT, updated_at TEXT)');
         $this->db->exec('CREATE TABLE order_lines (id INTEGER PRIMARY KEY, order_id INTEGER, service_id INTEGER, service_name TEXT, option_label TEXT, unit_price INTEGER, duration_minutes INTEGER, quantity INTEGER)');
         $this->db->exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER, target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+        $this->db->exec('CREATE TABLE order_status_history (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, old_status TEXT NOT NULL, new_status TEXT NOT NULL, changed_by INTEGER, changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
 
         $this->db->insert('users', ['id' => 1, 'email' => 'one@example.mg']);
         $this->db->insert('users', ['id' => 2, 'email' => 'two@example.mg']);
@@ -146,7 +147,8 @@ class OrderControllerTest extends TestCase
         $request = $app->request();
         $request->data = new Collection(['csrf' => 'token', 'status' => 'validated']);
         $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
-            ->onlyMethods(['hasRole', 'validCsrf', 'flash'])->getMock();
+            ->onlyMethods(['user', 'hasRole', 'validCsrf', 'flash'])->getMock();
+        $auth->method('user')->willReturn(['id' => 2, 'email' => 'two@example.mg', 'role' => 'manager']);
         $auth->method('hasRole')->with('manager', 'admin')->willReturn(true);
         $auth->method('validCsrf')->with('token')->willReturn(true);
         $auth->expects($this->once())->method('flash')->with('ok', 'Statut du rendez-vous mis à jour.');
@@ -157,6 +159,62 @@ class OrderControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT status FROM order_appointments WHERE order_id = 1');
         $this->assertNotNull($row);
         $this->assertSame('validated', $row->getData()['status']);
+
+        $history = $this->db->fetchRow('SELECT order_id, old_status, new_status, changed_by FROM order_status_history WHERE order_id = 1');
+        $this->assertNotNull($history);
+        $this->assertSame('draft', $history->getData()['old_status']);
+        $this->assertSame('validated', $history->getData()['new_status']);
+        $this->assertSame(2, $history->getData()['changed_by']);
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'order.status_changed' AND target_id = 1");
+        $this->assertNotNull($log);
+        $this->assertSame('two@example.mg', $log->getData()['actor_email']);
+        $this->assertSame('draft -> validated', $log->getData()['details']);
+    }
+
+    public function testStatusHistoryIsNotWrittenWhenTransitionIsRejected(): void
+    {
+        $app = $this->app();
+        $request = $app->request();
+        $request->data = new Collection(['csrf' => 'token', 'status' => 'draft']);
+        $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
+            ->onlyMethods(['user', 'hasRole', 'validCsrf', 'flash'])->getMock();
+        $auth->method('user')->willReturn(['id' => 2, 'email' => 'two@example.mg', 'role' => 'manager']);
+        $auth->method('hasRole')->with('manager', 'admin')->willReturn(true);
+        $auth->method('validCsrf')->with('token')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with('err', $this->anything());
+        $app->expects($this->once())->method('redirect')->with('/commandes/2');
+
+        // "validated" -> "draft" n'est pas une transition autorisée.
+        (new OrderController($app, $auth, $this->db))->updateStatus('2');
+
+        $this->assertNull($this->db->fetchRow('SELECT id FROM order_status_history WHERE order_id = 2'));
+    }
+
+    public function testShowDisplaysStatusHistoryChronologically(): void
+    {
+        $this->db->insert('order_status_history', [
+            'order_id' => 1, 'old_status' => 'draft', 'new_status' => 'validated', 'changed_by' => 2,
+            'changed_at' => '2026-01-01 09:00:00',
+        ]);
+        $this->db->insert('order_status_history', [
+            'order_id' => 1, 'old_status' => 'validated', 'new_status' => 'delivered', 'changed_by' => 2,
+            'changed_at' => '2026-01-02 09:00:00',
+        ]);
+
+        $app = $this->app();
+        $app->expects($this->once())->method('render')->with(
+            'orders/show',
+            $this->callback(static function (array $data): bool {
+                $h = $data['statusHistory'];
+                return count($h) === 2
+                    && $h[0]['new_status'] === 'validated'
+                    && $h[1]['new_status'] === 'delivered'
+                    && $h[0]['changed_by_email'] === 'two@example.mg';
+            })
+        );
+
+        (new OrderController($app, $this->auth(['id' => 1, 'email' => 'one@example.mg', 'role' => 'manager']), $this->db))->show('1');
     }
 
     public function testSoftDeleteArchivesAppointmentAndWritesAuditLog(): void

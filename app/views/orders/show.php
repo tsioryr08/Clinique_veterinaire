@@ -1,4 +1,7 @@
-<?php $title = 'Rendez-vous #' . (int) $order['id']; ?>
+<?php
+$title = 'Rendez-vous #' . (int) $order['id'];
+$statusLabels = ['draft' => 'En attente', 'validated' => 'Confirmé', 'delivered' => 'Terminé', 'cancelled' => 'Annulé'];
+?>
 
 <?= breadcrumb([
     ['label' => 'Accueil', 'url' => $base_url],
@@ -12,7 +15,7 @@
         <dt>Client</dt><dd><?= e($order['first_name'] . ' ' . $order['last_name']) ?></dd>
         <dt>Animal</dt><dd><?= e($order['animal_name']) ?> (<?= e($order['species']) ?>)</dd>
         <dt>Date et heure</dt><dd><?= e(date('d/m/Y à H:i', strtotime((string) $order['starts_at']))) ?></dd>
-        <dt>Statut</dt><dd><?= e(['draft' => 'En attente', 'validated' => 'Confirmé', 'delivered' => 'Terminé', 'cancelled' => 'Annulé'][$order['status']] ?? $order['status']) ?></dd>
+        <dt>Statut</dt><dd><?= e($statusLabels[$order['status']] ?? $order['status']) ?></dd>
         <dt>Paiement</dt><dd><?= $order['payment_status'] === 'paid' ? 'Payé' : 'À régler sur place' ?></dd>
         <dt>Créé le</dt><dd><?= e(date('d/m/Y H:i', strtotime((string) $order['created_at']))) ?></dd>
     </dl>
@@ -61,5 +64,26 @@
                 <button class="btn btn-danger" type="submit">Archiver</button>
             </form>
         </section>
+    <?php endif; ?>
+
+    <h2>Historique des statuts</h2>
+    <?php if (empty($statusHistory)): ?>
+        <div class="empty-state"><p>Aucun changement de statut enregistré pour l'instant.</p></div>
+    <?php else: ?>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Date</th><th>Ancien statut</th><th>Nouveau statut</th><th>Changé par</th></tr></thead>
+            <tbody>
+                <?php foreach ($statusHistory as $h): ?>
+                    <tr>
+                        <td><?= e(date('d/m/Y H:i', strtotime((string) $h['changed_at']))) ?></td>
+                        <td><?= e($statusLabels[$h['old_status']] ?? $h['old_status']) ?></td>
+                        <td><?= e($statusLabels[$h['new_status']] ?? $h['new_status']) ?></td>
+                        <td><?= e($h['changed_by_email'] ?? 'Inconnu') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
     <?php endif; ?>
 </div>
