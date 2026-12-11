@@ -58,6 +58,13 @@ class CustomerControllerTest extends TestCase
                 unit_price INTEGER, quantity INTEGER
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER,
+                target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
         for ($i = 1; $i <= 23; $i++) {
             $this->db->insert('customers', [
                 'first_name' => 'Prenom' . $i, 'last_name' => sprintf('Nom%02d', $i), 'phone' => '034 00 000 ' . $i,
@@ -199,6 +206,13 @@ class CustomerControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 3');
         $this->assertNotNull($row);
         $this->assertNotNull($row->getData()['deleted_at']);
+
+        // La suppression logique doit être journalisée, même sans utilisateur authentifié dans ce test
+        // (Auth::user() n'est pas simulé ici) : l'acteur reste alors NULL, jamais une erreur.
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'customer.soft_deleted' AND target_id = 3");
+        $this->assertNotNull($log);
+        $this->assertSame('Prenom3 Nom03', $log->getData()['target_label']);
+        $this->assertNull($log->getData()['actor_user_id']);
     }
 
     public function testDeleteIgnoresDeletedAnimalsAndDeletedOrders(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -324,7 +325,26 @@ class OrderController
             $this->app->halt(404, 'Rendez-vous introuvable.');
             return;
         }
+        $label = $this->db->fetchRow(
+            'SELECT c.first_name, c.last_name, an.name AS animal_name
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id
+             JOIN order_appointments a ON a.order_id = o.id
+             JOIN animals an ON an.id = a.animal_id
+             WHERE o.id = ?',
+            [(int) $id]
+        );
         $this->db->update('orders', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [(int) $id]);
+        $actor = $this->auth->user();
+        AuditLog::record(
+            $this->db,
+            AuditLog::ORDER_SOFT_DELETED,
+            'order',
+            (int) $id,
+            $label !== null ? $label['first_name'] . ' ' . $label['last_name'] . ' / ' . $label['animal_name'] : null,
+            $actor !== null ? (int) $actor['id'] : null,
+            $actor['email'] ?? null
+        );
         $this->auth->flash('ok', 'Rendez-vous archivé. Son historique est conservé.');
         $this->app->redirect('/commandes');
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use flight\database\SimplePdo;
 use flight\Engine;
 
@@ -192,11 +193,22 @@ class CustomerController
             $this->app->redirect('/clients');
             return;
         }
-        // Suppression logique (traçabilité) ; la suppression définitive est réservée à l'admin (module ultérieur).
+        $before = $this->db->fetchRow('SELECT first_name, last_name FROM customers WHERE id = ?', [$customerId]);
+        // Suppression logique (traçabilité) ; la suppression définitive se fait depuis la corbeille (Admin).
         $n = $this->db->update('customers', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [$customerId]);
         if ($n === 0) {
             $this->app->halt(404, 'Client introuvable.');
         }
+        $actor = $this->auth->user();
+        AuditLog::record(
+            $this->db,
+            AuditLog::CUSTOMER_SOFT_DELETED,
+            'customer',
+            $customerId,
+            $before !== null ? $before['first_name'] . ' ' . $before['last_name'] : null,
+            $actor !== null ? (int) $actor['id'] : null,
+            $actor['email'] ?? null
+        );
         $this->auth->flash('ok', 'Client supprimé.');
         $this->app->redirect('/clients');
     }

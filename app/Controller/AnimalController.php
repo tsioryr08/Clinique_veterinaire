@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use App\Utils\PhotoProcessor;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -466,6 +467,16 @@ class AnimalController
             $this->app->halt(403, 'Jeton CSRF invalide.');
         }
         $this->db->update('animals', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [(int) $animal['id']]);
+        $actor = $this->auth->user();
+        AuditLog::record(
+            $this->db,
+            AuditLog::ANIMAL_SOFT_DELETED,
+            'animal',
+            (int) $animal['id'],
+            (string) $animal['name'],
+            $actor !== null ? (int) $actor['id'] : null,
+            $actor['email'] ?? null
+        );
         $this->auth->flash('ok', 'Animal supprimé.');
         $this->app->redirect('/animaux');
     }

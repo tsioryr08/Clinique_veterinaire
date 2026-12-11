@@ -64,6 +64,13 @@ class TrashControllerTest extends TestCase
                 unit_price INTEGER NOT NULL DEFAULT 0, duration_minutes INTEGER NOT NULL DEFAULT 0, quantity INTEGER NOT NULL DEFAULT 1
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER,
+                target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
     }
 
     protected function tearDown(): void
@@ -127,6 +134,8 @@ class TrashControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertNull($row->getData()['deleted_at']);
+
+        $this->assertNotNull($this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'customer.restored' AND target_id = 1"));
     }
 
     public function testDeleteCustomerForeverBlockedWhenAnimalsOrOrdersLinkedEvenArchived(): void
@@ -155,6 +164,9 @@ class TrashControllerTest extends TestCase
         (new TrashController($app, $this->mockAuth(), $this->db))->deleteCustomerForever('1');
 
         $this->assertNull($this->db->fetchRow('SELECT id FROM customers WHERE id = 1'));
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'customer.hard_deleted' AND target_id = 1");
+        $this->assertNotNull($log);
+        $this->assertSame('A B', $log->getData()['target_label']);
     }
 
     public function testDeleteCustomerForeverOnActiveCustomerHalts404(): void
@@ -181,6 +193,8 @@ class TrashControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertNull($row->getData()['deleted_at']);
+
+        $this->assertNotNull($this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'animal.restored' AND target_id = 1"));
     }
 
     public function testDeleteAnimalForeverBlockedWhenAppointmentsReferenceIt(): void
@@ -213,6 +227,7 @@ class TrashControllerTest extends TestCase
         (new TrashController($app, $this->mockAuth(), $this->db))->deleteAnimalForever('1');
 
         $this->assertNull($this->db->fetchRow('SELECT id FROM animals WHERE id = 1'));
+        $this->assertNotNull($this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'animal.hard_deleted' AND target_id = 1"));
     }
 
     public function testRestoreOrderClearsDeletedAt(): void
@@ -227,6 +242,8 @@ class TrashControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT deleted_at FROM orders WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertNull($row->getData()['deleted_at']);
+
+        $this->assertNotNull($this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'order.restored' AND target_id = 1"));
     }
 
     public function testDeleteOrderForeverCascadesToAppointmentsAndLines(): void
@@ -249,6 +266,10 @@ class TrashControllerTest extends TestCase
         $this->assertNull($this->db->fetchRow('SELECT id FROM order_lines WHERE order_id = 1'));
         // L'animal, lui, n'a pas de rendez-vous qui subsiste : il n'est plus bloqué non plus.
         $this->assertNotNull($this->db->fetchRow('SELECT id FROM animals WHERE id = 1'));
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'order.hard_deleted' AND target_id = 1");
+        $this->assertNotNull($log);
+        $this->assertSame('A B / Rex', $log->getData()['target_label']);
     }
 
     public function testInvalidCsrfOnDestructiveActionHalts403(): void

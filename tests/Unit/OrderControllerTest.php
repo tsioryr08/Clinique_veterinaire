@@ -33,6 +33,7 @@ class OrderControllerTest extends TestCase
         $this->db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, created_at TEXT, deleted_at TEXT)');
         $this->db->exec('CREATE TABLE order_appointments (order_id INTEGER, animal_id INTEGER, created_by INTEGER, starts_at TEXT, ends_at TEXT, status TEXT, payment_method TEXT, payment_status TEXT, updated_at TEXT)');
         $this->db->exec('CREATE TABLE order_lines (id INTEGER PRIMARY KEY, order_id INTEGER, service_id INTEGER, service_name TEXT, option_label TEXT, unit_price INTEGER, duration_minutes INTEGER, quantity INTEGER)');
+        $this->db->exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER, target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
 
         $this->db->insert('users', ['id' => 1, 'email' => 'one@example.mg']);
         $this->db->insert('users', ['id' => 2, 'email' => 'two@example.mg']);
@@ -156,6 +157,31 @@ class OrderControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT status FROM order_appointments WHERE order_id = 1');
         $this->assertNotNull($row);
         $this->assertSame('validated', $row->getData()['status']);
+    }
+
+    public function testSoftDeleteArchivesAppointmentAndWritesAuditLog(): void
+    {
+        $app = $this->app();
+        $request = $app->request();
+        $request->data = new Collection(['csrf' => 'token']);
+        $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
+            ->onlyMethods(['user', 'hasRole', 'validCsrf', 'flash'])->getMock();
+        $auth->method('user')->willReturn(['id' => 2, 'email' => 'two@example.mg', 'role' => 'manager']);
+        $auth->method('hasRole')->with('manager', 'admin')->willReturn(true);
+        $auth->method('validCsrf')->with('token')->willReturn(true);
+        $auth->expects($this->once())->method('flash')->with('ok', 'Rendez-vous archivé. Son historique est conservé.');
+        $app->expects($this->once())->method('redirect')->with('/commandes');
+
+        (new OrderController($app, $auth, $this->db))->softDelete('1');
+
+        $order = $this->db->fetchRow('SELECT deleted_at FROM orders WHERE id = 1');
+        $this->assertNotNull($order);
+        $this->assertNotNull($order->getData()['deleted_at']);
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'order.soft_deleted' AND target_id = 1");
+        $this->assertNotNull($log);
+        $this->assertSame('Aina One / Rex', $log->getData()['target_label']);
+        $this->assertSame('two@example.mg', $log->getData()['actor_email']);
     }
 
     public function testListIsPaginatedAcrossOneHundredThousandAppointments(): void

@@ -96,6 +96,9 @@ $router->group('', function (Router $router) use ($config) {
 
     $router->group('/admin', function (Router $router) {
         $router->get('/comptes', [AdminController::class, 'users']);
+        $router->post('/comptes/@id:[0-9]+/role', [AdminController::class, 'changeRole']);
+
+        $router->get('/journal', [AdminController::class, 'journal']);
 
         $router->get('/corbeille', [TrashController::class, 'index']);
         $router->post('/corbeille/clients/@id:[0-9]+/restaurer', [TrashController::class, 'restoreCustomer']);
