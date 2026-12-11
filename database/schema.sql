@@ -156,13 +156,23 @@ CREATE TABLE services (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Variantes de prix optionnelles pour un service (ex. toilettage petit/grand chien)
+-- Variantes de prix optionnelles pour un service (ex. toilettage petit/grand chien),
+-- et, pour le seul service "Pharmacie et alimentation" (slug pharmacie-alimentation,
+-- PAS une ligne de service_categories : il est classé dans la catégorie générique
+-- "Services complémentaires"), les articles physiques qu'il regroupe (médicaments,
+-- antiparasitaires, croquettes, accessoires...).
+-- stock_quantity reste NULL pour toute option qui n'est pas un article physique
+-- (ex. les tailles de toilettage ci-dessous) : une prestation n'a pas de stock.
+-- Seules les lignes du service "Pharmacie et alimentation" ont une valeur non NULL
+-- (voir seed/02_services.sql et ServiceAdminController::PHARMACY_SERVICE_SLUG /
+-- LOW_STOCK_THRESHOLD).
 CREATE TABLE service_options (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     service_id INTEGER NOT NULL REFERENCES services(id),
     label TEXT NOT NULL,
     price INTEGER NOT NULL, -- en MGA
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    stock_quantity INTEGER -- NULL = pas un article physique (pas de suivi de stock)
 );
 
 CREATE INDEX idx_services_slug ON services(slug);

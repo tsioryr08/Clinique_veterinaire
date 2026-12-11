@@ -123,6 +123,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/categories/@id:[0-9]+/modifier', [ServiceAdminController::class, 'categoryForm']);
         $router->post('/categories/@id:[0-9]+/modifier', [ServiceAdminController::class, 'saveCategory']);
         $router->post('/categories/@id:[0-9]+/retirer', [ServiceAdminController::class, 'deactivateCategory']);
+        $router->get('/pharmacie', [ServiceAdminController::class, 'pharmacyStock']);
         $router->post('/commandes/@id:[0-9]+/statut', [OrderController::class, 'updateStatus']);
         $router->post('/commandes/@id:[0-9]+/paiement', [OrderController::class, 'updatePayment']);
         $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);

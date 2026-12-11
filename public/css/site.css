@@ -20,6 +20,8 @@
     --color-ok-text: #1e6b34;
     --color-err-bg: #fdecea;
     --color-err-text: #9c2a1e;
+    --color-warn-bg: #fef3e2;
+    --color-warn-text: #92400e;
 
     --radius: 12px;
     --shadow: 0 2px 10px rgba(15, 23, 42, 0.07);
@@ -515,6 +517,24 @@ form.is-loading button.btn-outline::after {
 .chart-dot { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 2; }
 .chart-note { color: var(--color-muted); font-size: .9rem; margin-top: .5rem; }
 
+/* ---------- Alertes du tableau de bord ---------- */
+.dashboard-alerts { display: grid; grid-template-columns: 1fr; gap: .75rem; margin-bottom: 1.5rem; }
+.alert-card {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .8rem 1.1rem; border-radius: 10px; border: 1px solid currentColor;
+    text-decoration: none; font-weight: 600;
+}
+.alert-card svg { width: 22px; height: 22px; flex-shrink: 0; }
+.alert-card.alert-warning { background: var(--color-warn-bg); color: var(--color-warn-text); }
+.alert-card.alert-warning:hover { text-decoration: underline; }
+.alert-card.alert-ok { background: var(--color-ok-bg); color: var(--color-ok-text); margin-bottom: 1.5rem; font-weight: 400; }
+
+/* ---------- Stock pharmacie ---------- */
+.stock-flag { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--color-muted); }
+.stock-flag-low { color: var(--color-warn-text); font-weight: 600; }
+.stock-flag-low svg { width: 18px; height: 18px; }
+
 @media (min-width: 720px) {
     .dashboard-metrics { grid-template-columns: repeat(3, 1fr); }
+    .dashboard-alerts { grid-template-columns: repeat(2, 1fr); }
 }

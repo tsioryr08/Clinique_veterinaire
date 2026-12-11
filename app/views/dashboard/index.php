@@ -2,6 +2,29 @@
 
 <div class="card">
     <h1>Tableau de bord</h1>
+
+    <?php if ($lowStockCount > 0 || $lateOrdersCount > 0): ?>
+        <div class="dashboard-alerts" role="region" aria-label="Alertes">
+            <?php if ($lowStockCount > 0): ?>
+                <a class="alert-card alert-warning" href="<?= e($base_url) ?>gestion/pharmacie?filtre=bas">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17.1a1.5 1.5 0 0 0 1.3 2.25h16.2a1.5 1.5 0 0 0 1.3-2.25L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg>
+                    <span><?= (int) $lowStockCount ?> article<?= $lowStockCount > 1 ? 's' : '' ?> de la pharmacie en stock bas</span>
+                </a>
+            <?php endif; ?>
+            <?php if ($lateOrdersCount > 0): ?>
+                <a class="alert-card alert-warning" href="<?= e($base_url) ?>commandes?statut=retard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                    <span><?= (int) $lateOrdersCount ?> rendez-vous en retard</span>
+                </a>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <p class="alert-card alert-ok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12.5 9 17 20 6"/></svg>
+            <span>Aucune alerte : pas de rendez-vous en retard ni d'article en stock bas.</span>
+        </p>
+    <?php endif; ?>
+
     <form class="period-filter" method="get" action="<?= e($base_url) ?>tableau-de-bord">
         <div>
             <label for="period-from">Du</label>
