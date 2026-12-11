@@ -12,11 +12,15 @@ use App\Controller\AccueilController;
 use App\Controller\AdminController;
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
+use App\Controller\BookingController;
 use App\Controller\CustomerController;
+use App\Controller\DashboardController;
 use App\Controller\HistoriqueController;
 use App\Controller\HomeController;
+use App\Controller\OrderController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
+use App\Controller\ServiceAdminController;
 use App\Controller\ServiceController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
@@ -27,7 +31,8 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [AccueilController::class, 'index']);
-    $router->get('/rdv', [AccueilController::class, 'rdv']);
+    $router->get('/rdv', [BookingController::class, 'start']);
+    $router->post('/rdv', [BookingController::class, 'submit']);
     $router->get('/services/@slug:[a-z0-9-]+', [ServiceController::class, 'show']);
     $router->get('/skeleton', [HomeController::class, 'index']);
 
@@ -64,6 +69,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/historique', [HistoriqueController::class, 'index']);
     }, [AuthMiddleware::class]);
 
+    $router->group('/commandes', function (Router $router) {
+        $router->get('', [OrderController::class, 'index']);
+        $router->get('/@id:[0-9]+', [OrderController::class, 'show']);
+    }, [AuthMiddleware::class]);
+
     $router->group('/clients', function (Router $router) {
         $router->get('', [CustomerController::class, 'index']);
         $router->get('/nouveau', [CustomerController::class, 'createForm']);
@@ -76,6 +86,29 @@ $router->group('', function (Router $router) use ($config) {
     $router->group('/admin', function (Router $router) {
         $router->get('/comptes', [AdminController::class, 'users']);
     }, [AdminMiddleware::class]);
+
+    $router->group('/gestion', function (Router $router) {
+        $router->get('/services', [ServiceAdminController::class, 'services']);
+        $router->get('/services/nouveau', [ServiceAdminController::class, 'serviceForm']);
+        $router->post('/services', [ServiceAdminController::class, 'saveService']);
+        $router->get('/services/@id:[0-9]+/modifier', [ServiceAdminController::class, 'serviceForm']);
+        $router->post('/services/@id:[0-9]+/modifier', [ServiceAdminController::class, 'saveService']);
+        $router->post('/services/@id:[0-9]+/retirer', [ServiceAdminController::class, 'deactivateService']);
+
+        $router->get('/categories', [ServiceAdminController::class, 'categories']);
+        $router->get('/categories/nouveau', [ServiceAdminController::class, 'categoryForm']);
+        $router->post('/categories', [ServiceAdminController::class, 'saveCategory']);
+        $router->get('/categories/@id:[0-9]+/modifier', [ServiceAdminController::class, 'categoryForm']);
+        $router->post('/categories/@id:[0-9]+/modifier', [ServiceAdminController::class, 'saveCategory']);
+        $router->post('/categories/@id:[0-9]+/retirer', [ServiceAdminController::class, 'deactivateCategory']);
+        $router->post('/commandes/@id:[0-9]+/statut', [OrderController::class, 'updateStatus']);
+        $router->post('/commandes/@id:[0-9]+/paiement', [OrderController::class, 'updatePayment']);
+        $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
+    }, [ManagerMiddleware::class]);
+
+    $router->group('', function (Router $router) {
+        $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
+    }, [ManagerMiddleware::class]);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {

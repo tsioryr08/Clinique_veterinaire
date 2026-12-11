@@ -143,10 +143,16 @@ class CustomerController
              WHERE customer_id = ? AND deleted_at IS NULL ORDER BY name',
             [$customerId]
         );
-        // Table "orders" minimale (voir schema/03_orders.sql) : seules id et date sont disponibles
-        // pour l'instant, le détail (produits, montants) dépend du module catalogue du binôme.
         $orders = $this->db->fetchAll(
-            'SELECT id, created_at FROM orders WHERE customer_id = ? AND deleted_at IS NULL ORDER BY created_at DESC',
+            'SELECT o.id, o.created_at, a.starts_at, a.status, a.payment_status,
+                    COALESCE(SUM(ol.unit_price * ol.quantity), 0) AS total_amount,
+                    GROUP_CONCAT(ol.service_name) AS service_names
+             FROM orders o
+             LEFT JOIN order_appointments a ON a.order_id = o.id
+             LEFT JOIN order_lines ol ON ol.order_id = o.id
+             WHERE o.customer_id = ? AND o.deleted_at IS NULL
+             GROUP BY o.id, o.created_at, a.starts_at, a.status, a.payment_status
+             ORDER BY COALESCE(a.starts_at, o.created_at) DESC',
             [$customerId]
         );
 

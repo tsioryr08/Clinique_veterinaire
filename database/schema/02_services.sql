@@ -9,6 +9,7 @@ CREATE TABLE services (
     duration_minutes INTEGER,
     image TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -23,4 +24,5 @@ CREATE TABLE service_options (
 );
 
 CREATE INDEX idx_services_slug ON services(slug);
+CREATE INDEX idx_services_active_deleted ON services(is_active, deleted_at, sort_order);
 CREATE INDEX idx_service_options_service ON service_options(service_id);

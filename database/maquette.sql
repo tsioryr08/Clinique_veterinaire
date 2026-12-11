@@ -62,6 +62,39 @@ CREATE TABLE login_attempts (
 CREATE INDEX idx_login_attempts_email ON login_attempts(email, attempted_at);
 CREATE INDEX idx_login_attempts_ip ON login_attempts(ip, attempted_at);
 
+-- >>> 01d_password_resets.sql
+-- Réinitialisation de mot de passe ("mot de passe oublié") : jeton à usage
+-- unique, à durée de vie courte, stocké haché (jamais en clair). Il n'y a pas
+-- d'envoi d'e-mail réel dans ce projet ; le jeton en clair est affiché à
+-- l'écran et journalisé — limitation de démonstration assumée (voir
+-- AuthController::forgotPassword()). Aucune donnée de démonstration.
+CREATE TABLE password_resets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,            -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_password_resets_user ON password_resets(user_id);
+
+-- >>> 01e_animal_events.sql
+-- Historique des animaux (vaccination, médicaments, visites, etc.), module
+-- Tsiory. Table dédiée et indépendante du catalogue/commandes du binôme.
+CREATE TABLE animal_events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    animal_id   INTEGER NOT NULL REFERENCES animals(id),
+    type        TEXT NOT NULL CHECK (type IN ('vaccination', 'medicament', 'visite', 'autre')),
+    event_date  TEXT NOT NULL,              -- AAAA-MM-JJ
+    description TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at  TEXT
+);
+
+CREATE INDEX idx_animal_events_animal ON animal_events(animal_id);
+CREATE INDEX idx_animal_events_date ON animal_events(event_date);
+
 -- >>> 02_services.sql
 -- Module Tsiory : site public (vitrine des services)
 CREATE TABLE services (
@@ -74,6 +107,7 @@ CREATE TABLE services (
     duration_minutes INTEGER,
     image TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -88,15 +122,31 @@ CREATE TABLE service_options (
 );
 
 CREATE INDEX idx_services_slug ON services(slug);
+CREATE INDEX idx_services_active_deleted ON services(is_active, deleted_at, sort_order);
 CREATE INDEX idx_service_options_service ON service_options(service_id);
 
+-- >>> 02z_service_categories.sql
+-- Categories for the existing veterinary services catalogue.
+CREATE TABLE service_categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL UNIQUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+);
+
+-- A service belongs to at most one category. Keep this relationship separate
+-- so existing service rows and their identifiers remain unchanged.
+CREATE TABLE service_category_links (
+    service_id INTEGER PRIMARY KEY REFERENCES services(id),
+    category_id INTEGER NOT NULL REFERENCES service_categories(id)
+);
+
+CREATE INDEX idx_service_category_links_category ON service_category_links(category_id);
+
 -- >>> 03_orders.sql
--- Table "orders" minimale, créée ici (à la demande du propriétaire du projet)
--- uniquement pour pouvoir bloquer la suppression d'un client ayant des
--- commandes enregistrées (voir CustomerController::delete()). Le schéma
--- complet du module catalogue/commandes (products, categories, order_lines,
--- statut, montants...) reste à livrer séparément par le binôme ; cette table
--- ne préjuge pas de ses colonnes au-delà du lien vers customers nécessaire ici.
+-- The orders row keeps the existing customer link used by the people module.
 CREATE TABLE orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -105,6 +155,43 @@ CREATE TABLE orders (
 );
 
 CREATE INDEX idx_orders_customer ON orders(customer_id);
+
+-- Appointment-specific information is kept separately so the existing orders
+-- table remains compatible with its current consumers.
+CREATE TABLE order_appointments (
+    order_id INTEGER PRIMARY KEY REFERENCES orders(id),
+    animal_id INTEGER NOT NULL REFERENCES animals(id),
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'validated', 'delivered', 'cancelled')),
+    payment_method TEXT NOT NULL DEFAULT 'on_site'
+        CHECK (payment_method IN ('online', 'on_site')),
+    payment_status TEXT NOT NULL DEFAULT 'unpaid'
+        CHECK (payment_status IN ('unpaid', 'paid')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE order_lines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES orders(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    service_option_id INTEGER REFERENCES service_options(id),
+    service_name TEXT NOT NULL,
+    option_label TEXT,
+    unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes >= 0),
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_order_appointments_slot ON order_appointments(starts_at, ends_at, status);
+CREATE INDEX idx_order_appointments_animal ON order_appointments(animal_id);
+CREATE INDEX idx_order_appointments_creator ON order_appointments(created_by);
+CREATE INDEX idx_order_lines_order ON order_lines(order_id);
+CREATE INDEX idx_order_lines_service ON order_lines(service_id);
 
 
 -- DONNEES
@@ -179,6 +266,25 @@ INSERT INTO service_options (service_id, label, price, sort_order) VALUES
 (3, 'Chien moyen (10 à 25 kg)', 32000, 3),
 (3, 'Grand chien (plus de 25 kg)', 40000, 4);
 
+-- >>> 03_service_categories.sql
+INSERT INTO service_categories (id, slug, name, sort_order) VALUES
+(1, 'consultation-prevention', 'Consultation et prévention', 1),
+(2, 'soins-bien-etre', 'Soins et bien-être', 2),
+(3, 'chirurgie', 'Chirurgie', 3),
+(4, 'services-complementaires', 'Services complémentaires', 4);
+
+INSERT INTO service_category_links (service_id, category_id)
+SELECT id, 1 FROM services WHERE slug IN ('consultation-generale', 'vaccination');
+
+INSERT INTO service_category_links (service_id, category_id)
+SELECT id, 2 FROM services WHERE slug IN ('toilettage', 'soins-dentaires');
+
+INSERT INTO service_category_links (service_id, category_id)
+SELECT id, 3 FROM services WHERE slug = 'sterilisation-chirurgie';
+
+INSERT INTO service_category_links (service_id, category_id)
+SELECT id, 4 FROM services WHERE slug IN ('pension-garde', 'pharmacie-alimentation');
+
 -- >>> 04_clients_demo.sql
 -- Module Tsiory : clients fictifs supplémentaires, pour tester la pagination de /clients.
 -- Ids 6 à 25 explicitement fixés : les ids 1 à 5 (utilisés dans 01_personnes.sql) ne sont jamais touchés.
@@ -211,4 +317,26 @@ INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address
 -- Rabenja", défini dans seed/04_clients_demo.sql — d'où le tri "05" après "04").
 INSERT INTO orders (id, customer_id) VALUES
 (1, 6);
+
+-- >>> 06_historique_demo.sql
+-- Événements de démonstration pour tester /historique (filtres par animal,
+-- type et période). Animaux 1 à 8, déjà définis dans seed/01_personnes.sql.
+INSERT INTO animal_events (animal_id, type, event_date, description) VALUES
+(1, 'vaccination', '2025-03-10', 'Vaccin antirabique'),
+(1, 'visite',       '2025-09-02', 'Visite annuelle de contrôle'),
+(1, 'medicament',   '2026-01-15', 'Traitement antipuce'),
+(2, 'vaccination',  '2025-04-05', 'Vaccin typhus'),
+(2, 'visite',       '2026-02-01', 'Consultation : perte d''appétit'),
+(3, 'vaccination',  '2025-06-20', 'Vaccin antirabique'),
+(3, 'medicament',   '2025-11-11', 'Vermifuge'),
+(4, 'visite',       '2025-05-30', 'Consultation de routine'),
+(4, 'vaccination',  '2026-01-20', 'Rappel vaccin typhus'),
+(5, 'medicament',   '2025-08-14', 'Traitement anti-inflammatoire'),
+(5, 'visite',       '2026-03-01', 'Suivi post-opératoire'),
+(6, 'autre',        '2025-07-07', 'Contrôle du bec et des plumes'),
+(6, 'visite',       '2026-11-20', 'Consultation : toux'),
+(7, 'vaccination',  '2025-02-14', 'Vaccin typhus'),
+(7, 'medicament',   '2026-10-05', 'Traitement antiparasitaire'),
+(8, 'visite',       '2025-12-01', 'Visite annuelle de contrôle'),
+(8, 'vaccination',  '2026-09-18', 'Rappel vaccin antirabique');
 

@@ -33,13 +33,34 @@ class AccueilControllerTest extends TestCase
                 id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
                 short_description TEXT NOT NULL, description TEXT NOT NULL, price_from INTEGER NOT NULL,
                 duration_minutes INTEGER, image TEXT, is_active INTEGER NOT NULL DEFAULT 1,
-                sort_order INTEGER NOT NULL DEFAULT 0
+                deleted_at TEXT, sort_order INTEGER NOT NULL DEFAULT 0
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE service_categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, deleted_at TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE service_options (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, service_id INTEGER NOT NULL,
+                label TEXT NOT NULL, price INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE service_category_links (
+                service_id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL
+            )'
+        );
+        $this->db->insert('service_categories', [
+            'slug' => 'soins', 'name' => 'Soins', 'sort_order' => 1,
+        ]);
         $this->db->insert('services', [
             'slug' => 'toilettage', 'name' => 'Toilettage', 'short_description' => '...', 'description' => '...',
             'price_from' => 25000, 'duration_minutes' => 60, 'image' => null, 'is_active' => 1, 'sort_order' => 1,
         ]);
+        $this->db->insert('service_category_links', ['service_id' => 1, 'category_id' => 1]);
     }
 
     protected function tearDown(): void
@@ -60,13 +81,38 @@ class AccueilControllerTest extends TestCase
 
     public function testIndexPassesActiveServicesToView(): void
     {
+        $request = new Request();
+        $request->query = new Collection([]);
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render'])
+            ->addMethods(['render', 'request'])
             ->getMock();
+        $app->method('request')->willReturn($request);
         $app->expects($this->once())->method('render')->with(
             'accueil',
-            $this->callback(static fn (array $d) => count($d['services']) === 1 && $d['services'][0]['slug'] === 'toilettage')
+            $this->callback(static fn (array $d) => count($d['services']) === 1
+                && $d['services'][0]['slug'] === 'toilettage'
+                && $d['services'][0]['price_from'] === 25000
+                && $d['services'][0]['category_name'] === 'Soins'
+                && count($d['categories']) === 1)
+        );
+
+        (new AccueilController($app, $this->mockAuth(), $this->db))->index();
+    }
+
+    public function testIndexFiltersPublicServicesBySelectedCategory(): void
+    {
+        $request = new Request();
+        $request->query = new Collection(['category' => 'soins']);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('render')->with(
+            'accueil',
+            $this->callback(static fn (array $d) => $d['selectedCategory'] === 'soins'
+                && count($d['services']) === 1)
         );
 
         (new AccueilController($app, $this->mockAuth(), $this->db))->index();
