@@ -245,9 +245,18 @@ class OrderController
              FROM order_lines WHERE order_id = ? ORDER BY id',
             [(int) $id]
         );
+        $statusHistory = $this->db->fetchAll(
+            'SELECT h.old_status, h.new_status, h.changed_at, u.email AS changed_by_email
+             FROM order_status_history h
+             LEFT JOIN users u ON u.id = h.changed_by
+             WHERE h.order_id = ?
+             ORDER BY h.changed_at ASC, h.id ASC',
+            [(int) $id]
+        );
         $this->app->render('orders/show', $this->auth->view([
             'order' => $row->getData(),
             'lines' => array_map(static fn ($line) => is_array($line) ? $line : $line->getData(), $lines),
+            'statusHistory' => array_map(static fn ($h) => is_array($h) ? $h : $h->getData(), $statusHistory),
             'isManager' => $isManager,
         ]));
     }
@@ -284,6 +293,26 @@ class OrderController
             'status' => $next,
             'updated_at' => date('Y-m-d H:i:s'),
         ], 'order_id = ?', [(int) $id]);
+
+        $actor = $this->auth->user();
+        $actorId = $actor !== null ? (int) $actor['id'] : null;
+        $this->db->insert('order_status_history', [
+            'order_id' => (int) $id,
+            'old_status' => $current,
+            'new_status' => $next,
+            'changed_by' => $actorId,
+        ]);
+        AuditLog::record(
+            $this->db,
+            AuditLog::ORDER_STATUS_CHANGED,
+            'order',
+            (int) $id,
+            null,
+            $actorId,
+            $actor['email'] ?? null,
+            $current . ' -> ' . $next
+        );
+
         $this->auth->flash('ok', 'Statut du rendez-vous mis à jour.');
         $this->app->redirect('/commandes/' . (int) $id);
     }
