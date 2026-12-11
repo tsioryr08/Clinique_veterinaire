@@ -266,4 +266,76 @@ class AnimalControllerTest extends TestCase
         $app2->expects($this->once())->method('halt')->with(404, $this->anything());
         (new AnimalController($app2, $this->mockAuth(10, 'user'), $this->db))->photo((string) $photoId);
     }
+
+    public function testConfirmDeleteUnknownOrCrossOwnerAnimalHalts404(): void
+    {
+        $app = $this->mockApp();
+        $app->expects($this->once())->method('halt')->with(404, $this->anything());
+        $app->expects($this->never())->method('render');
+        // Hanta (customer 1) essaie de confirmer la suppression de l'animal de Mamy (customer 2).
+        (new AnimalController($app, $this->mockAuth(10, 'user'), $this->db))->confirmDelete('2');
+    }
+
+    public function testConfirmDeleteRendersForOwnAnimal(): void
+    {
+        $app = $this->mockApp();
+        $app->expects($this->once())->method('render')->with(
+            'animaux/delete',
+            $this->callback(static fn (array $d) => $d['animal']['name'] === 'Rex')
+        );
+        (new AnimalController($app, $this->mockAuth(10, 'user'), $this->db))->confirmDelete('1');
+    }
+
+    public function testDeleteSetsDeletedAtAndRedirects(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('redirect')->with('/animaux');
+
+        $auth = $this->mockAuth(10, 'user');
+        $auth->method('validCsrf')->willReturn(true);
+
+        (new AnimalController($app, $auth, $this->db))->delete('1');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 1');
+        $this->assertNotNull($row);
+        $this->assertNotNull($row->getData()['deleted_at']);
+    }
+
+    public function testDeleteOfAnotherOwnersAnimalHalts404AndDoesNotDelete(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('halt')->with(404, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $auth = $this->mockAuth(10, 'user');
+        $auth->method('validCsrf')->willReturn(true);
+
+        // Hanta (customer 1) ne peut pas supprimer l'animal de Mamy (customer 2, id 2).
+        (new AnimalController($app, $auth, $this->db))->delete('2');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 2');
+        $this->assertNotNull($row);
+        $this->assertNull($row->getData()['deleted_at']);
+    }
+
+    public function testManagerCanDeleteAnyAnimal(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('redirect')->with('/animaux');
+
+        $auth = $this->mockAuth(99, 'manager');
+        $auth->method('validCsrf')->willReturn(true);
+
+        (new AnimalController($app, $auth, $this->db))->delete('2');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 2');
+        $this->assertNotNull($row);
+        $this->assertNotNull($row->getData()['deleted_at']);
+    }
 }

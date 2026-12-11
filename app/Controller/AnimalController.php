@@ -438,6 +438,38 @@ class AnimalController
         $this->app->redirect('/animaux/' . (int) $photo['animal_id']);
     }
 
+    /** Confirmation avant suppression (logique) : même accès que la fiche (propriétaire ou Gestionnaire/Admin). */
+    public function confirmDelete(string $id): void
+    {
+        $animal = $this->findAccessible((int) $id);
+        if ($animal === null) {
+            $this->app->halt(404, 'Animal introuvable.');
+            return;
+        }
+        $this->app->render('animaux/delete', $this->auth->view(['animal' => $animal]));
+    }
+
+    /**
+     * Suppression logique (deleted_at) : l'historique des rendez-vous liés à cet
+     * animal reste consultable, la suppression définitive (réservée à l'admin,
+     * avec blocage si des rendez-vous existent) se fait depuis la corbeille.
+     */
+    public function delete(string $id): void
+    {
+        $animal = $this->findAccessible((int) $id);
+        if ($animal === null) {
+            $this->app->halt(404, 'Animal introuvable.');
+            return;
+        }
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $this->db->update('animals', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [(int) $animal['id']]);
+        $this->auth->flash('ok', 'Animal supprimé.');
+        $this->app->redirect('/animaux');
+    }
+
     private function storageDir(): string
     {
         return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'animals';

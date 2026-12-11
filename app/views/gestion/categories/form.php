@@ -1,9 +1,13 @@
-<?php $title = $title ?? 'Catégorie'; ?>
+<?php $title = $title ?? 'Catégorie'; $editing = isset($category['id']); ?>
+
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Catégories', 'url' => $base_url . 'gestion/categories'],
+    ['label' => $title],
+]) ?>
 
 <div class="card form-card">
-    <p class="muted"><a href="<?= e($base_url) ?>gestion/categories">&larr; Retour aux catégories</a></p>
     <h1><?= e($title) ?></h1>
-    <?php $editing = isset($category['id']); ?>
     <form method="post" action="<?= e($base_url) ?>gestion/categories<?= $editing ? '/' . (int) $category['id'] . '/modifier' : '' ?>">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <label for="slug">Identifiant URL</label>

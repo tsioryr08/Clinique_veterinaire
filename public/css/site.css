@@ -405,6 +405,51 @@ th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--
 
 .muted { color: var(--color-muted); font-size: .9rem; }
 .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--color-muted); }
+.empty-state p { margin: .3rem 0; }
+.empty-state .btn, .empty-state .btn-outline { margin-top: .75rem; }
+
+/* ---------- Fil d'Ariane ---------- */
+.breadcrumb { margin-bottom: 1rem; font-size: .9rem; font-family: var(--font-base); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.breadcrumb li { display: flex; align-items: center; color: var(--color-muted); }
+.breadcrumb li:not(:last-child)::after { content: "›"; margin: 0 .5rem; color: var(--color-border); }
+.breadcrumb a { color: var(--color-primary); text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb li[aria-current="page"] { color: var(--color-text); font-weight: 600; }
+
+/* ---------- Retour visuel pendant l'envoi d'un formulaire ---------- */
+form.is-loading button[type="submit"],
+form.is-loading input[type="submit"] {
+    opacity: .7;
+    cursor: wait;
+    pointer-events: none;
+    position: relative;
+    padding-right: 2.3rem;
+}
+form.is-loading button[type="submit"]::after,
+form.is-loading input[type="submit"]::after {
+    content: "";
+    position: absolute;
+    right: .8rem;
+    top: 50%;
+    width: .9rem;
+    height: .9rem;
+    margin-top: -.45rem;
+    border: 2px solid rgba(255, 255, 255, .5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: btn-spin .6s linear infinite;
+}
+form.is-loading .btn-outline[type="submit"]::after,
+form.is-loading button.btn-outline::after {
+    border-color: rgba(15, 118, 110, .35);
+    border-top-color: var(--color-primary);
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    form.is-loading button[type="submit"]::after,
+    form.is-loading input[type="submit"]::after { animation: none; }
+}
 
 /* ---------- Pied de page ---------- */
 .site-footer {

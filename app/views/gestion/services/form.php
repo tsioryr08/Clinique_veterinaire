@@ -1,9 +1,13 @@
-<?php $title = $title ?? 'Service'; ?>
+<?php $title = $title ?? 'Service'; $editing = isset($service['id']); ?>
+
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Catalogue', 'url' => $base_url . 'gestion/services'],
+    ['label' => $title],
+]) ?>
 
 <div class="card form-card">
-    <p class="muted"><a href="<?= e($base_url) ?>gestion/services">&larr; Retour au catalogue</a></p>
     <h1><?= e($title) ?></h1>
-    <?php $editing = isset($service['id']); ?>
     <form method="post" action="<?= e($base_url) ?>gestion/services<?= $editing ? '/' . (int) $service['id'] . '/modifier' : '' ?>">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <label for="slug">Identifiant URL</label>

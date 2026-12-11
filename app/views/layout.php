@@ -41,6 +41,7 @@ $csp_nonce = $csp_nonce ?? '';
                 <?php endif; ?>
                 <?php if ($user && $user['role'] === 'admin'): ?>
                     <a href="<?= e($base_url) ?>admin/comptes">Comptes</a>
+                    <a href="<?= e($base_url) ?>admin/corbeille">Corbeille</a>
                 <?php endif; ?>
                 <?php if ($user && $user['role'] === 'user'): ?>
                     <a href="<?= e($base_url) ?>animaux">Mes animaux</a>

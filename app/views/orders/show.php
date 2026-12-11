@@ -1,7 +1,12 @@
 <?php $title = 'Rendez-vous #' . (int) $order['id']; ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => $isManager ? 'Commandes' : 'Mes rendez-vous', 'url' => $base_url . 'commandes'],
+    ['label' => '#' . (int) $order['id']],
+]) ?>
+
 <div class="card">
-    <p class="muted"><a href="<?= e($base_url) ?>commandes">&larr; Retour à la liste</a></p>
     <h1>Rendez-vous #<?= (int) $order['id'] ?></h1>
     <dl class="booking-summary">
         <dt>Client</dt><dd><?= e($order['first_name'] . ' ' . $order['last_name']) ?></dd>

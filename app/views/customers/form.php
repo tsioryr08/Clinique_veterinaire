@@ -1,5 +1,11 @@
 <?php $title = 'Nouveau client'; ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Clients', 'url' => $base_url . 'clients'],
+    ['label' => 'Nouveau client'],
+]) ?>
+
 <div class="card" style="max-width:520px">
     <h1>Nouveau client</h1>
     <form method="post" action="<?= e($base_url) ?>clients">

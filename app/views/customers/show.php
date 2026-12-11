@@ -1,7 +1,12 @@
 <?php $title = $customer['first_name'] . ' ' . $customer['last_name']; ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Clients', 'url' => $base_url . 'clients'],
+    ['label' => $customer['first_name'] . ' ' . $customer['last_name']],
+]) ?>
+
 <div class="card" style="max-width:640px">
-    <p class="muted"><a href="<?= e($base_url) ?>clients">&larr; Retour à la liste</a></p>
     <h1><?= e($customer['first_name']) ?> <?= e($customer['last_name']) ?></h1>
     <p><strong>Téléphone :</strong> <?= e($customer['phone']) ?></p>
     <p><strong>E-mail :</strong> <?= e($customer['email'] ?? '—') ?></p>

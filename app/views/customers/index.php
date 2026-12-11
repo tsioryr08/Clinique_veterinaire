@@ -20,7 +20,15 @@ $sortColumns = ['nom' => 'Nom', 'prenom' => 'Prénom', 'tel' => 'Téléphone', '
         <th></th></tr></thead>
         <tbody>
         <?php if (empty($customers)): ?>
-            <tr><td colspan="6" class="muted">Aucun client trouvé.</td></tr>
+            <tr><td colspan="6" class="empty-state">
+                <?php if ($search !== ''): ?>
+                    <p>Aucun client ne correspond à la recherche « <?= e($search) ?> ».</p>
+                    <p>Essayez un autre nom, prénom ou numéro de téléphone.</p>
+                <?php else: ?>
+                    <p>Aucun client enregistré pour le moment.</p>
+                    <p><a class="btn" href="<?= e($base_url) ?>clients/nouveau">+ Créer le premier client</a></p>
+                <?php endif; ?>
+            </td></tr>
         <?php else: ?>
             <?php foreach ($customers as $c): ?>
             <tr>

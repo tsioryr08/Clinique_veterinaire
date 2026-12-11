@@ -22,6 +22,7 @@ use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ServiceAdminController;
 use App\Controller\ServiceController;
+use App\Controller\TrashController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\ManagerMiddleware;
@@ -66,6 +67,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/@id:[0-9]+', [AnimalController::class, 'show']);
         $router->get('/@id:[0-9]+/modifier', [AnimalController::class, 'editForm']);
         $router->post('/@id:[0-9]+/modifier', [AnimalController::class, 'update']);
+        $router->get('/@id:[0-9]+/supprimer', [AnimalController::class, 'confirmDelete']);
+        $router->post('/@id:[0-9]+/supprimer', [AnimalController::class, 'delete']);
     }, [AuthMiddleware::class]);
 
     $router->group('/animaux', function (Router $router) {
@@ -93,6 +96,14 @@ $router->group('', function (Router $router) use ($config) {
 
     $router->group('/admin', function (Router $router) {
         $router->get('/comptes', [AdminController::class, 'users']);
+
+        $router->get('/corbeille', [TrashController::class, 'index']);
+        $router->post('/corbeille/clients/@id:[0-9]+/restaurer', [TrashController::class, 'restoreCustomer']);
+        $router->post('/corbeille/clients/@id:[0-9]+/definitif', [TrashController::class, 'deleteCustomerForever']);
+        $router->post('/corbeille/animaux/@id:[0-9]+/restaurer', [TrashController::class, 'restoreAnimal']);
+        $router->post('/corbeille/animaux/@id:[0-9]+/definitif', [TrashController::class, 'deleteAnimalForever']);
+        $router->post('/corbeille/commandes/@id:[0-9]+/restaurer', [TrashController::class, 'restoreOrder']);
+        $router->post('/corbeille/commandes/@id:[0-9]+/definitif', [TrashController::class, 'deleteOrderForever']);
     }, [AdminMiddleware::class]);
 
     $router->group('/gestion', function (Router $router) {

@@ -28,3 +28,32 @@ if (!function_exists('mga')) {
         return number_format($amount, 0, ',', ' ') . ' MGA';
     }
 }
+
+if (!function_exists('breadcrumb')) {
+    /**
+     * Fil d'Ariane pour les écrans de détail/formulaire : même police et
+     * mêmes couleurs que le reste du site (voir .breadcrumb dans site.css),
+     * pas un style à part. Le dernier élément (page courante) n'est jamais
+     * un lien ; un élément sans 'url' non plus.
+     *
+     * @param array<int,array{label:string,url?:string|null}> $items
+     */
+    function breadcrumb(array $items): string
+    {
+        if ($items === []) {
+            return '';
+        }
+        $lastIndex = count($items) - 1;
+        $html = '<nav class="breadcrumb" aria-label="Fil d\'Ariane"><ol>';
+        foreach ($items as $i => $item) {
+            $label = e($item['label'] ?? '');
+            $url = $item['url'] ?? null;
+            if ($i === $lastIndex || $url === null) {
+                $html .= '<li aria-current="page">' . $label . '</li>';
+            } else {
+                $html .= '<li><a href="' . e($url) . '">' . $label . '</a></li>';
+            }
+        }
+        return $html . '</ol></nav>';
+    }
+}
