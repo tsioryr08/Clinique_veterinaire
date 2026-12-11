@@ -1,5 +1,11 @@
 <?php $title = 'Changer mon mot de passe'; ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Mon profil', 'url' => $base_url . 'profil'],
+    ['label' => 'Changer mon mot de passe'],
+]) ?>
+
 <div class="card" style="max-width:520px">
     <h1>Changer mon mot de passe</h1>
     <?php if (isset($errors['global'])): ?><p class="err"><?= e($errors['global']) ?></p><?php endif; ?>

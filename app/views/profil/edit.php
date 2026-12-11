@@ -4,6 +4,11 @@ $emailErrors = $emailErrors ?? [];
 $emailToken = $emailToken ?? null;
 ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Mon profil'],
+]) ?>
+
 <div class="card" style="max-width:520px">
     <h1>Adresse e-mail de connexion</h1>
     <p>Adresse actuelle : <strong><?= e($user['email'] ?? '') ?></strong></p>

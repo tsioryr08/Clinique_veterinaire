@@ -1,7 +1,12 @@
 <?php $title = $animal['name'] . ' — Fiche animal'; ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Animaux', 'url' => $base_url . 'animaux'],
+    ['label' => $animal['name']],
+]) ?>
+
 <div class="card" style="max-width:520px">
-    <p class="muted"><a href="<?= e($base_url) ?>animaux">&larr; Retour à la liste</a></p>
     <h1><?= e($animal['name']) ?></h1>
     <p><strong>Espèce :</strong> <?= e($animal['species']) ?></p>
     <p><strong>Race :</strong> <?= e($animal['breed'] ?? '—') ?></p>
@@ -29,5 +34,8 @@
         </div>
     <?php endif; ?>
 
-    <p><a class="btn" href="<?= e($base_url) ?>animaux/<?= (int) $animal['id'] ?>/modifier">Modifier</a></p>
+    <p>
+        <a class="btn" href="<?= e($base_url) ?>animaux/<?= (int) $animal['id'] ?>/modifier">Modifier</a>
+        <a class="btn btn-danger" href="<?= e($base_url) ?>animaux/<?= (int) $animal['id'] ?>/supprimer">Supprimer</a>
+    </p>
 </div>

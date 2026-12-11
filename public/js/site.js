@@ -25,14 +25,27 @@
     });
 
     // Confirmation avant envoi, sans gestionnaire inline (compatible CSP sans 'unsafe-inline') :
-    // <form class="confirm-submit" data-confirm="...">.
+    // <form class="confirm-submit" data-confirm="...">. Puis, si l'envoi a bien lieu, un
+    // retour visuel (bouton désactivé + petit indicateur) pendant l'aller-retour serveur —
+    // sert aussi d'anti double-clic.
     document.addEventListener('submit', function (event) {
         var form = event.target;
-        if (form && form.classList && form.classList.contains('confirm-submit')) {
+        if (!form || !form.classList) {
+            return;
+        }
+        if (form.classList.contains('confirm-submit')) {
             var message = form.getAttribute('data-confirm') || 'Confirmer ?';
             if (!window.confirm(message)) {
                 event.preventDefault();
+                return;
             }
         }
+        if (form.classList.contains('is-loading')) {
+            return; // déjà en cours (ex. double soumission programmatique) : rien à refaire.
+        }
+        form.classList.add('is-loading');
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+            btn.disabled = true;
+        });
     });
 })();

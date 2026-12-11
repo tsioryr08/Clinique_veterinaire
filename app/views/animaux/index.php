@@ -23,7 +23,15 @@ $sortColumns = ['nom' => 'Nom', 'espece' => 'Espèce', 'date' => 'Date de naissa
         <th></th></tr></thead>
         <tbody>
         <?php if (empty($animals)): ?>
-            <tr><td colspan="<?= $manager ? 7 : 6 ?>" class="muted">Aucun animal trouvé.</td></tr>
+            <tr><td colspan="<?= $manager ? 7 : 6 ?>" class="empty-state">
+                <?php if ($search !== ''): ?>
+                    <p>Aucun animal ne correspond à la recherche « <?= e($search) ?> ».</p>
+                    <p>Essayez un autre nom ou une autre espèce.</p>
+                <?php else: ?>
+                    <p><?= $manager ? 'Aucun animal enregistré pour le moment.' : "Vous n'avez pas encore enregistré d'animal." ?></p>
+                    <p><a class="btn" href="<?= e($base_url) ?>animaux/nouveau">+ Ajouter un animal</a></p>
+                <?php endif; ?>
+            </td></tr>
         <?php else: ?>
             <?php foreach ($animals as $a): ?>
             <tr>

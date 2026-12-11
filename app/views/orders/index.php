@@ -75,7 +75,15 @@ $sortQuery = static function (string $key) use ($filterQuery, $tri, $ordre): str
             </thead>
             <tbody>
                 <?php if (empty($orders)): ?>
-                    <tr><td class="empty-state" colspan="<?= $isManager ? 8 : 7 ?>">Aucun rendez-vous ne correspond à ces filtres. Modifiez la recherche ou les dates.</td></tr>
+                    <tr><td class="empty-state" colspan="<?= $isManager ? 8 : 7 ?>">
+                        <?php if ($search !== '' || $status !== '' || $paymentStatus !== '' || $from !== '' || $to !== '' || $category !== ''): ?>
+                            <p>Aucun rendez-vous ne correspond à ces filtres.</p>
+                            <p>Essayez une autre recherche, ou élargissez les dates et le statut.</p>
+                        <?php else: ?>
+                            <p><?= $isManager ? 'Aucun rendez-vous enregistré pour le moment.' : "Vous n'avez pas encore de rendez-vous." ?></p>
+                            <?php if (!$isManager): ?><p><a class="btn" href="<?= e($base_url) ?>rdv">Prendre rendez-vous</a></p><?php endif; ?>
+                        <?php endif; ?>
+                    </td></tr>
                 <?php else: ?>
                     <?php foreach ($orders as $order): ?>
                         <tr>

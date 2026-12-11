@@ -5,6 +5,13 @@ $action = $isEdit ? e($base_url) . 'animaux/' . (int) $animal['id'] . '/modifier
 $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
 ?>
 
+<?= breadcrumb([
+    ['label' => 'Accueil', 'url' => $base_url],
+    ['label' => 'Animaux', 'url' => $base_url . 'animaux'],
+    ['label' => $isEdit ? $animal['name'] : 'Nouvel animal', 'url' => $isEdit ? $base_url . 'animaux/' . (int) $animal['id'] : null],
+    ...($isEdit ? [['label' => 'Modifier']] : []),
+]) ?>
+
 <div class="card" style="max-width:520px">
     <h1><?= e($title) ?></h1>
 
