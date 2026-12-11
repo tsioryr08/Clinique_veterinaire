@@ -1,11 +1,15 @@
 -- SCHEMA
 -- >>> 01_personnes.sql
 -- Module Tsiory : comptes, clients, animaux
+-- email_verified_at ajouté pour la vérification d'adresse e-mail (voir
+-- schema/01f_email_verifications.sql et AuthController) : NULL = adresse
+-- non vérifiée, horodatage sinon.
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','manager','admin')),
+    email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TEXT
 );
@@ -94,6 +98,26 @@ CREATE TABLE animal_events (
 
 CREATE INDEX idx_animal_events_animal ON animal_events(animal_id);
 CREATE INDEX idx_animal_events_date ON animal_events(event_date);
+
+-- >>> 01f_email_verifications.sql
+-- Vérification d'adresse e-mail : jeton à usage unique, à durée de vie
+-- courte, stocké haché (jamais en clair). Sert à la fois à la vérification
+-- initiale (inscription) et au changement d'adresse : "email" est l'adresse
+-- à valider. Tant que le jeton n'est pas confirmé, users.email n'est jamais
+-- modifié (l'ancienne adresse reste active). Pas d'envoi d'e-mail réel dans
+-- ce projet : le jeton en clair est affiché à l'écran et journalisé —
+-- limitation de démonstration assumée (voir AuthController).
+CREATE TABLE email_verifications (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    email      TEXT NOT NULL,              -- adresse à valider (nouvelle, en cas de changement)
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,           -- horodatage Unix (secondes)
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_email_verifications_user ON email_verifications(user_id);
 
 -- >>> 02_services.sql
 -- Module Tsiory : site public (vitrine des services)
@@ -197,11 +221,14 @@ CREATE INDEX idx_order_lines_service ON order_lines(service_id);
 -- DONNEES
 -- >>> 01_personnes.sql
 -- Comptes de démonstration (mot de passe : Clinique2026!)
-INSERT INTO users (id, email, password_hash, role) VALUES
-(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin'),
-(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager'),
-(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user'),
-(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user');
+-- Adresses déjà vérifiées (email_verified_at) pour que les scénarios de
+-- démonstration existants (créer un animal, etc.) fonctionnent sans étape
+-- de vérification supplémentaire.
+INSERT INTO users (id, email, password_hash, role, email_verified_at) VALUES
+(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin',   CURRENT_TIMESTAMP),
+(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager', CURRENT_TIMESTAMP),
+(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP),
+(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP);
 
 INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
 (1, 3,    'Hanta',   'Rakoto',      'hanta@example.mg', '034 11 222 33', 'Antananarivo, Analakely'),

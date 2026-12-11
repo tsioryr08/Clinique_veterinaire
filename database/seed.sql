@@ -1,10 +1,13 @@
 -- >>> 01_personnes.sql
 -- Comptes de démonstration (mot de passe : Clinique2026!)
-INSERT INTO users (id, email, password_hash, role) VALUES
-(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin'),
-(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager'),
-(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user'),
-(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user');
+-- Adresses déjà vérifiées (email_verified_at) pour que les scénarios de
+-- démonstration existants (créer un animal, etc.) fonctionnent sans étape
+-- de vérification supplémentaire.
+INSERT INTO users (id, email, password_hash, role, email_verified_at) VALUES
+(1, 'admin@clinique.mg',   '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'admin',   CURRENT_TIMESTAMP),
+(2, 'gestion@clinique.mg', '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'manager', CURRENT_TIMESTAMP),
+(3, 'hanta@example.mg',    '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP),
+(4, 'mamy@example.mg',     '$2y$10$J1jDTuEiGgpT7svEHmfaCOaGDKipf5/Ng5OEkkjTEvnwKiJMsrtT6', 'user',    CURRENT_TIMESTAMP);
 
 INSERT INTO customers (id, user_id, first_name, last_name, email, phone, address) VALUES
 (1, 3,    'Hanta',   'Rakoto',      'hanta@example.mg', '034 11 222 33', 'Antananarivo, Analakely'),

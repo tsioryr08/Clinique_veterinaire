@@ -26,6 +26,7 @@ use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\VerifiedMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
@@ -45,25 +46,32 @@ $router->group('', function (Router $router) use ($config) {
     $router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);
     $router->get('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPasswordForm']);
     $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword']);
+    $router->get('/verifier-email/confirmer', [AuthController::class, 'confirmEmail']);
 
     $router->group('', function (Router $router) {
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/profil', [ProfilController::class, 'show']);
         $router->post('/profil', [ProfilController::class, 'save']);
+        $router->post('/profil/email', [ProfilController::class, 'changeEmail']);
         $router->get('/profil/mot-de-passe', [ProfilController::class, 'passwordForm']);
         $router->post('/profil/mot-de-passe', [ProfilController::class, 'updatePassword']);
+        $router->get('/verifier-email', [AuthController::class, 'verifyEmailForm']);
+        $router->post('/verifier-email/renvoyer', [AuthController::class, 'resendVerification']);
     }, [AuthMiddleware::class]);
 
     $router->group('/animaux', function (Router $router) {
         $router->get('', [AnimalController::class, 'index']);
-        $router->get('/nouveau', [AnimalController::class, 'createForm']);
-        $router->post('', [AnimalController::class, 'store']);
         $router->get('/photos/@id:[0-9]+', [AnimalController::class, 'photo']);
         $router->post('/photos/@id:[0-9]+/supprimer', [AnimalController::class, 'deletePhoto']);
         $router->get('/@id:[0-9]+', [AnimalController::class, 'show']);
         $router->get('/@id:[0-9]+/modifier', [AnimalController::class, 'editForm']);
         $router->post('/@id:[0-9]+/modifier', [AnimalController::class, 'update']);
     }, [AuthMiddleware::class]);
+
+    $router->group('/animaux', function (Router $router) {
+        $router->get('/nouveau', [AnimalController::class, 'createForm']);
+        $router->post('', [AnimalController::class, 'store']);
+    }, [AuthMiddleware::class, VerifiedMiddleware::class]);
 
     $router->group('', function (Router $router) {
         $router->get('/historique', [HistoriqueController::class, 'index']);

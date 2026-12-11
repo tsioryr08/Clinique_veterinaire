@@ -13,6 +13,8 @@ class AuthController
 {
     /** Durée de vie d'un jeton de réinitialisation de mot de passe. */
     private const RESET_TOKEN_TTL = 1800; // 30 minutes
+    /** Durée de vie d'un jeton de vérification d'adresse e-mail. */
+    private const VERIFY_TOKEN_TTL = 86400; // 24 heures
 
     private Engine $app;
     private Auth $auth;
@@ -115,8 +117,13 @@ class AuthController
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'role' => 'user',
         ]);
+        $this->createEmailVerificationToken($id, $email);
         $this->auth->login($id, $email, 'user');
-        $this->auth->flash('ok', 'Compte créé. Renseignez maintenant vos coordonnées.');
+        $this->auth->flash(
+            'ok',
+            'Compte créé. Un lien de vérification a été envoyé à votre adresse (voir /verifier-email). '
+                . 'Renseignez maintenant vos coordonnées.'
+        );
         $this->app->redirect('/profil');
     }
 
@@ -232,5 +239,117 @@ class AuthController
             [hash('sha256', $token), time()]
         );
         return $row !== null ? (int) $row['user_id'] : null;
+    }
+
+    /** Statut de vérification + bouton pour renvoyer le lien si besoin. */
+    public function verifyEmailForm(): void
+    {
+        $user = $this->auth->user();
+        $row = $this->db->fetchRow('SELECT email_verified_at FROM users WHERE id = ?', [(int) ($user['id'] ?? 0)]);
+        $this->app->render('auth/verify_email', $this->auth->view([
+            'verified' => $row !== null && $row['email_verified_at'] !== null,
+            'sent' => false,
+            'token' => null,
+        ]));
+    }
+
+    /**
+     * Renvoie un lien de vérification pour l'adresse actuelle du compte connecté.
+     * Limitation de démonstration (pas d'envoi d'e-mail réel) : le jeton en clair
+     * est renvoyé à la vue et journalisé.
+     */
+    public function resendVerification(): void
+    {
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $user = $this->auth->user();
+        $userId = (int) ($user['id'] ?? 0);
+        $email = (string) ($user['email'] ?? '');
+
+        $token = $this->createEmailVerificationToken($userId, $email);
+
+        $this->app->render('auth/verify_email', $this->auth->view([
+            'verified' => false,
+            'sent' => true,
+            'token' => $token,
+        ]));
+    }
+
+    /**
+     * Confirme un jeton de vérification : adresse de l'inscription (même adresse
+     * que users.email) ou nouvelle adresse demandée via /profil/email. Dans ce
+     * second cas, users.email n'est remplacé qu'ici, au moment de la confirmation
+     * (l'ancienne adresse reste donc active jusque-là).
+     */
+    public function confirmEmail(): void
+    {
+        $token = (string) ($this->app->request()->query->token ?? '');
+        $row = $token !== '' ? $this->db->fetchRow(
+            'SELECT user_id, email FROM email_verifications
+             WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?',
+            [hash('sha256', $token), time()]
+        ) : null;
+
+        if ($row === null) {
+            $this->auth->flash('err', 'Ce lien de vérification est invalide, expiré ou déjà utilisé.');
+            $this->app->redirect('/verifier-email');
+            return;
+        }
+
+        $userId = (int) $row['user_id'];
+        $newEmail = (string) $row['email'];
+        $user = $this->db->fetchRow('SELECT email, role FROM users WHERE id = ?', [$userId]);
+        if ($user === null) {
+            $this->app->halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        if ($newEmail !== (string) $user['email']) {
+            // Changement d'adresse : on revérifie l'unicité au moment de la confirmation
+            // (une autre personne aurait pu entre-temps prendre cette adresse).
+            $taken = $this->db->fetchRow('SELECT id FROM users WHERE email = ? AND id != ?', [$newEmail, $userId]);
+            if ($taken !== null) {
+                $this->auth->flash('err', 'Cette adresse est désormais utilisée par un autre compte ; la vérification a échoué.');
+                $this->app->redirect('/verifier-email');
+                return;
+            }
+            $this->db->update('users', ['email' => $newEmail, 'email_verified_at' => date('c')], 'id = ?', [$userId]);
+        } else {
+            $this->db->update('users', ['email_verified_at' => date('c')], 'id = ?', [$userId]);
+        }
+        $this->db->runQuery('UPDATE email_verifications SET used_at = ? WHERE token_hash = ?', [date('c'), hash('sha256', $token)]);
+
+        // Si la personne est déjà connectée (même compte), on rafraîchit sa session
+        // avec la nouvelle adresse (Auth::login() régénère aussi l'identifiant de session).
+        $current = $this->auth->user();
+        if ($current !== null && (int) $current['id'] === $userId) {
+            $this->auth->login($userId, $newEmail, (string) $user['role']);
+        }
+
+        $this->auth->flash('ok', 'Adresse e-mail vérifiée.');
+        $this->app->redirect($current !== null ? '/profil' : '/login');
+    }
+
+    /**
+     * Génère et stocke (haché) un jeton de vérification pour $email, et le
+     * journalise en clair (limitation de démonstration). Invalide les jetons
+     * non utilisés précédents du même compte.
+     */
+    private function createEmailVerificationToken(int $userId, string $email): string
+    {
+        $this->db->runQuery('DELETE FROM email_verifications WHERE user_id = ? AND used_at IS NULL', [$userId]);
+
+        $token = bin2hex(random_bytes(32));
+        $this->db->insert('email_verifications', [
+            'user_id' => $userId,
+            'email' => $email,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => time() + self::VERIFY_TOKEN_TTL,
+        ]);
+        error_log('[DEMO verification email] user_id=' . $userId . ' email=' . $email . ' token=' . $token);
+
+        return $token;
     }
 }

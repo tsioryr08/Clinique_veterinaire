@@ -1,4 +1,30 @@
-<?php $title = 'Mon profil'; ?>
+<?php
+$title = 'Mon profil';
+$emailErrors = $emailErrors ?? [];
+$emailToken = $emailToken ?? null;
+?>
+
+<div class="card" style="max-width:520px">
+    <h1>Adresse e-mail de connexion</h1>
+    <p>Adresse actuelle : <strong><?= e($user['email'] ?? '') ?></strong></p>
+    <?php if ($emailToken !== null): ?>
+        <p class="flash">
+            Un lien de confirmation a été créé pour <strong><?= e($newEmail ?? '') ?></strong>.
+            Votre adresse actuelle reste active tant qu'il n'est pas confirmé.<br>
+            <strong>Limitation de démonstration :</strong> pas d'envoi d'e-mail réel, voici le lien
+            (valable 24 heures) :<br>
+            <a href="<?= e($base_url) ?>verifier-email/confirmer?token=<?= e($emailToken) ?>"><?= e($base_url) ?>verifier-email/confirmer?token=<?= e($emailToken) ?></a>
+        </p>
+    <?php else: ?>
+        <form method="post" action="<?= e($base_url) ?>profil/email">
+            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <label>Nouvelle adresse <input type="email" name="new_email" required></label>
+            <?php if (isset($emailErrors['new_email'])): ?><span class="err"><?= e($emailErrors['new_email']) ?></span><?php endif; ?>
+            <p><button type="submit">Changer d'adresse</button></p>
+        </form>
+    <?php endif; ?>
+    <p class="muted"><a href="<?= e($base_url) ?>verifier-email">Vérifier mon adresse e-mail</a></p>
+</div>
 
 <div class="card" style="max-width:520px">
     <h1>Mes coordonnées</h1>
