@@ -156,3 +156,11 @@ INSERT INTO animal_events (animal_id, type, event_date, description) VALUES
 (8, 'visite',       '2025-12-01', 'Visite annuelle de contrôle'),
 (8, 'vaccination',  '2026-09-18', 'Rappel vaccin antirabique');
 
+-- >>> 07_preferences_demo.sql
+-- Démonstration : Hanta (user_id = 3) a déjà choisi l'anglais et désactivé
+-- les notifications, sans passer par le formulaire — pour vérifier que la
+-- préférence est bien lue dès la connexion (y compris depuis un autre
+-- navigateur), et pas seulement juste après l'avoir enregistrée soi-même.
+INSERT INTO user_preferences (user_id, locale, notifications_enabled) VALUES
+(3, 'en', 0);
+

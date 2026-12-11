@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\Translator;
 use flight\database\SimplePdo;
 use flight\Engine;
 
@@ -173,5 +174,67 @@ class ProfilController
             'emailToken' => $token,
             'newEmail' => $newEmail,
         ]));
+    }
+
+    /**
+     * Préférences utilisateur (langue, notifications) : voir
+     * schema/04_user_preferences.sql et Auth::view() (qui les relit à
+     * chaque page pour activer la bonne langue).
+     */
+    public function preferences(): void
+    {
+        $uid = (int) ($this->auth->user()['id'] ?? 0);
+        $row = $this->db->fetchRow(
+            'SELECT locale, notifications_enabled FROM user_preferences WHERE user_id = ?',
+            [$uid]
+        );
+        $data = $row !== null ? $row->getData() : [];
+
+        $this->app->render('profil/preferences', $this->auth->view([
+            'errors' => [],
+            'selectedLocale' => Translator::normalize((string) ($data['locale'] ?? Translator::DEFAULT_LOCALE)),
+            'notificationsChecked' => $row === null ? true : (bool) $data['notifications_enabled'],
+        ]));
+    }
+
+    public function savePreferences(): void
+    {
+        $d = $this->app->request()->data;
+        if (!$this->auth->validCsrf($d->csrf ?? null)) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+        }
+        $uid = (int) ($this->auth->user()['id'] ?? 0);
+
+        $locale = (string) ($d->locale ?? '');
+        $errors = [];
+        if (!array_key_exists($locale, Translator::LOCALES)) {
+            $errors['locale'] = 'Langue invalide.';
+        }
+        // Case cochée => champ présent dans le POST ; décochée => absent.
+        $notificationsEnabled = isset($d->notifications_enabled);
+
+        if ($errors !== []) {
+            $this->app->render('profil/preferences', $this->auth->view([
+                'errors' => $errors,
+                'selectedLocale' => Translator::DEFAULT_LOCALE,
+                'notificationsChecked' => $notificationsEnabled,
+            ]));
+            return;
+        }
+
+        $values = [
+            'locale' => $locale,
+            'notifications_enabled' => $notificationsEnabled ? 1 : 0,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $exists = $this->db->fetchRow('SELECT user_id FROM user_preferences WHERE user_id = ?', [$uid]);
+        if ($exists === null) {
+            $this->db->insert('user_preferences', $values + ['user_id' => $uid]);
+        } else {
+            $this->db->update('user_preferences', $values, 'user_id = ?', [$uid]);
+        }
+
+        $this->auth->flash('ok', 'Préférences enregistrées.');
+        $this->app->redirect('/profil/preferences');
     }
 }

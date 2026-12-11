@@ -56,6 +56,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/profil/email', [ProfilController::class, 'changeEmail']);
         $router->get('/profil/mot-de-passe', [ProfilController::class, 'passwordForm']);
         $router->post('/profil/mot-de-passe', [ProfilController::class, 'updatePassword']);
+        $router->get('/profil/preferences', [ProfilController::class, 'preferences']);
+        $router->post('/profil/preferences', [ProfilController::class, 'savePreferences']);
         $router->get('/verifier-email', [AuthController::class, 'verifyEmailForm']);
         $router->post('/verifier-email/renvoyer', [AuthController::class, 'resendVerification']);
     }, [AuthMiddleware::class]);
