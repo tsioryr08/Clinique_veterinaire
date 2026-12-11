@@ -18,6 +18,8 @@
     </div>
 </section>
 
+<?php endif; ?>
+
 <section class="section" id="services">
     <div class="section-head">
         <h2>Nos services</h2>
@@ -67,6 +69,8 @@
         </div>
     <?php endif; ?>
 </section>
+
+<?php if (!$user): ?>
 
 <section class="section" id="apropos">
     <div class="about-grid">
