@@ -36,8 +36,21 @@
         <?php if (empty($chartPoints)): ?>
             <p class="empty-state">Aucun rendez-vous sur cette période.</p>
         <?php else: ?>
-            <svg class="line-chart" viewBox="0 0 800 260" role="img" aria-label="Graphique du chiffre d'affaires encaissé par jour">
-                <line x1="0" y1="220" x2="800" y2="220" class="chart-axis"></line>
+            <svg class="line-chart" viewBox="0 0 960 380" role="img" aria-labelledby="revenue-chart-title revenue-chart-description">
+                <title id="revenue-chart-title">Chiffre d'affaires encaissé par jour</title>
+                <desc id="revenue-chart-description">La courbe relie les montants encaissés. L'axe horizontal représente les dates et l'axe vertical les montants en MGA.</desc>
+                <text x="20" y="<?= (int) round(($chartArea['top'] + $chartArea['bottom']) / 2) ?>" class="chart-axis-title" text-anchor="middle" transform="rotate(-90 20 <?= (int) round(($chartArea['top'] + $chartArea['bottom']) / 2) ?>)">Chiffre d'affaires (MGA)</text>
+                <?php foreach ($chartYTicks as $tick): ?>
+                    <line x1="<?= (int) $chartArea['left'] ?>" y1="<?= (int) $tick['y'] ?>" x2="<?= (int) $chartArea['right'] ?>" y2="<?= (int) $tick['y'] ?>" class="chart-gridline"></line>
+                    <text x="<?= (int) $chartArea['left'] - 12 ?>" y="<?= (int) $tick['y'] + 4 ?>" class="chart-tick-label" text-anchor="end"><?= e(mga((int) $tick['value'])) ?></text>
+                <?php endforeach; ?>
+                <line x1="<?= (int) $chartArea['left'] ?>" y1="<?= (int) $chartArea['top'] ?>" x2="<?= (int) $chartArea['left'] ?>" y2="<?= (int) $chartArea['bottom'] ?>" class="chart-axis"></line>
+                <line x1="<?= (int) $chartArea['left'] ?>" y1="<?= (int) $chartArea['bottom'] ?>" x2="<?= (int) $chartArea['right'] ?>" y2="<?= (int) $chartArea['bottom'] ?>" class="chart-axis"></line>
+                <?php foreach ($chartXTicks as $tick): ?>
+                    <line x1="<?= (int) $tick['x'] ?>" y1="<?= (int) $chartArea['bottom'] ?>" x2="<?= (int) $tick['x'] ?>" y2="<?= (int) $chartArea['bottom'] + 6 ?>" class="chart-axis"></line>
+                    <text x="<?= (int) $tick['x'] ?>" y="<?= (int) $chartArea['bottom'] + 24 ?>" class="chart-tick-label" text-anchor="middle"><?= e($tick['label']) ?></text>
+                <?php endforeach; ?>
+                <text x="<?= (int) round(($chartArea['left'] + $chartArea['right']) / 2) ?>" y="365" class="chart-axis-title" text-anchor="middle">Date</text>
                 <polyline points="<?= e($chartPolyline) ?>" class="chart-line"></polyline>
                 <?php foreach ($chartPoints as $point): ?>
                     <circle cx="<?= (int) $point['x'] ?>" cy="<?= (int) $point['y'] ?>" r="5" class="chart-dot">
@@ -45,11 +58,7 @@
                     </circle>
                 <?php endforeach; ?>
             </svg>
-            <div class="chart-labels">
-                <?php foreach ($chartPoints as $point): ?>
-                    <span><?= e(date('d/m', strtotime($point['date']))) ?>: <?= mga((int) $point['revenue']) ?> · <?= (int) $point['booking_count'] ?> RDV</span>
-                <?php endforeach; ?>
-            </div>
+            <p class="chart-note">Chaque point correspond à une journée avec au moins un rendez-vous. Survolez un point pour voir le montant encaissé.</p>
         <?php endif; ?>
     </section>
 </div>

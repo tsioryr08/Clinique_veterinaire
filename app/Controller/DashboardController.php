@@ -97,11 +97,56 @@ class DashboardController
         foreach ($daily as $point) {
             $maxRevenue = max($maxRevenue, (int) $point['revenue']);
         }
+        $rawStep = max(1000.0, $maxRevenue / 4);
+        $magnitude = pow(10, floor(log10($rawStep)));
+        $normalizedStep = $rawStep / $magnitude;
+        if ($normalizedStep <= 1) {
+            $stepMultiplier = 1;
+        } elseif ($normalizedStep <= 2) {
+            $stepMultiplier = 2;
+        } elseif ($normalizedStep <= 5) {
+            $stepMultiplier = 5;
+        } else {
+            $stepMultiplier = 10;
+        }
+        $chartStep = (int) ($stepMultiplier * $magnitude);
+        $chartMax = $chartStep * 4;
+        $chartArea = ['left' => 105, 'right' => 900, 'top' => 28, 'bottom' => 300];
+        $chartYTicks = [];
+        for ($i = 0; $i <= 4; $i++) {
+            $chartYTicks[] = [
+                'value' => $chartStep * $i,
+                'y' => $chartArea['bottom'] - (int) round($i * ($chartArea['bottom'] - $chartArea['top']) / 4),
+            ];
+        }
+
+        $periodStartDate = new DateTimeImmutable($from);
+        $periodEndDate = new DateTimeImmutable($to);
+        $periodDays = (int) $periodStartDate->diff($periodEndDate)->days;
+        $xTickCount = min(5, $periodDays + 1);
+        $chartXTicks = [];
+        for ($i = 0; $i < $xTickCount; $i++) {
+            $offset = $xTickCount > 1 ? (int) round($periodDays * $i / ($xTickCount - 1)) : 0;
+            $date = $periodStartDate->modify('+' . $offset . ' days');
+            $chartXTicks[] = [
+                'x' => $periodDays > 0
+                    ? $chartArea['left'] + (int) round($offset * ($chartArea['right'] - $chartArea['left']) / $periodDays)
+                    : (int) round(($chartArea['left'] + $chartArea['right']) / 2),
+                'label' => $date->format('d/m/Y'),
+            ];
+        }
+
         $pointCount = count($daily);
         $chartPoints = [];
-        foreach ($daily as $index => $point) {
-            $x = $pointCount > 1 ? (int) round($index * 800 / ($pointCount - 1)) : 400;
-            $y = 220 - (int) round(((int) $point['revenue'] / max(1, $maxRevenue)) * 200);
+        foreach ($daily as $point) {
+            $pointDate = new DateTimeImmutable((string) $point['booking_date']);
+            $dayOffset = (int) $periodStartDate->diff($pointDate)->days;
+            $x = $periodDays > 0
+                ? $chartArea['left'] + (int) round($dayOffset * ($chartArea['right'] - $chartArea['left']) / $periodDays)
+                : (int) round(($chartArea['left'] + $chartArea['right']) / 2);
+            $y = $chartArea['bottom'] - (int) round(
+                ((int) $point['revenue'] / $chartMax) * ($chartArea['bottom'] - $chartArea['top'])
+            );
             $chartPoints[] = [
                 'x' => $x,
                 'y' => $y,
@@ -122,6 +167,9 @@ class DashboardController
             'pendingCount' => (int) ($summaryData['pending_count'] ?? 0),
             'revenue' => (int) ($summaryData['revenue'] ?? 0),
             'chartPoints' => $chartPoints,
+            'chartArea' => $chartArea,
+            'chartYTicks' => $chartYTicks,
+            'chartXTicks' => $chartXTicks,
             'chartPolyline' => implode(' ', array_map(
                 static fn (array $point): string => $point['x'] . ',' . $point['y'],
                 $chartPoints

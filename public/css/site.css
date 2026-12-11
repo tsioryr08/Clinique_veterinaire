@@ -463,9 +463,12 @@ th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--
 .chart-section { margin-top: 2rem; }
 .line-chart { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-border); stroke-width: 2; }
+.chart-gridline { stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 4 5; }
+.chart-axis-title, .chart-tick-label { fill: var(--color-muted); font-size: 12px; }
+.chart-axis-title { font-weight: 600; }
 .chart-line { fill: none; stroke: var(--color-primary); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .chart-dot { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 2; }
-.chart-labels { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.chart-note { color: var(--color-muted); font-size: .9rem; margin-top: .5rem; }
 
 @media (min-width: 720px) {
     .dashboard-metrics { grid-template-columns: repeat(3, 1fr); }

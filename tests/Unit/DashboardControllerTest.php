@@ -8,6 +8,7 @@ use App\Controller\DashboardController;
 use App\Utils\Auth;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
@@ -32,6 +33,10 @@ class DashboardControllerTest extends TestCase
         $this->db->insert('order_lines', ['id' => 1, 'order_id' => 1, 'unit_price' => 25000, 'quantity' => 2]);
         $this->db->insert('orders', ['id' => 2]);
         $this->db->insert('order_appointments', ['order_id' => 2, 'starts_at' => $today . ' 11:00:00', 'status' => 'draft', 'payment_status' => 'unpaid']);
+        $previousDate = (new DateTimeImmutable('today'))->modify('-2 days')->format('Y-m-d');
+        $this->db->insert('orders', ['id' => 3]);
+        $this->db->insert('order_appointments', ['order_id' => 3, 'starts_at' => $previousDate . ' 10:00:00', 'status' => 'delivered', 'payment_status' => 'paid']);
+        $this->db->insert('order_lines', ['id' => 2, 'order_id' => 3, 'unit_price' => 10000, 'quantity' => 1]);
     }
 
     protected function tearDown(): void
@@ -45,7 +50,10 @@ class DashboardControllerTest extends TestCase
     public function testDashboardCalculatesPaidRevenueAndPendingAppointments(): void
     {
         $request = new Request();
-        $request->query = new Collection([]);
+        $request->query = new Collection([
+            'du' => (new DateTimeImmutable('today'))->modify('-2 days')->format('Y-m-d'),
+            'au' => date('Y-m-d'),
+        ]);
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(['request', 'render', 'halt'])->getMock();
         $app->method('request')->willReturn($request);
@@ -53,8 +61,13 @@ class DashboardControllerTest extends TestCase
             'dashboard/index',
             $this->callback(static fn (array $data): bool => $data['todayCount'] === 2
                 && $data['pendingCount'] === 1
-                && $data['revenue'] === 50000
-                && count($data['chartPoints']) === 1)
+                && $data['revenue'] === 60000
+                && count($data['chartPoints']) === 2
+                && $data['chartPoints'][0]['x'] < $data['chartPoints'][1]['x']
+                && $data['chartPoints'][0]['y'] > $data['chartPoints'][1]['y']
+                && count($data['chartYTicks']) === 5
+                && count($data['chartXTicks']) === 3
+                && $data['chartPolyline'] !== '')
         );
         $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
             ->onlyMethods(['hasRole', 'view'])->getMock();
