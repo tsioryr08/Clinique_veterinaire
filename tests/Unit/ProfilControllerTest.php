@@ -57,6 +57,13 @@ class ProfilControllerTest extends TestCase
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
+
+        $this->db->exec(
+            'CREATE TABLE user_preferences (
+                user_id INTEGER PRIMARY KEY, locale TEXT NOT NULL DEFAULT "fr",
+                notifications_enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT
+            )'
+        );
     }
 
     protected function tearDown(): void
@@ -259,5 +266,80 @@ class ProfilControllerTest extends TestCase
         $rows = $this->db->fetchAll('SELECT email FROM email_verifications WHERE user_id = 1');
         $this->assertCount(1, $rows);
         $this->assertSame('nouvelle@example.mg', $rows[0]['email']);
+    }
+
+    public function testPreferencesShowsDefaultsWhenNoRowExistsYet(): void
+    {
+        $app = $this->mockApp($this->buildRequest([]));
+        $app->expects($this->once())->method('render')->with(
+            'profil/preferences',
+            $this->callback(static fn (array $d) => $d['selectedLocale'] === 'fr' && $d['notificationsChecked'] === true)
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->preferences();
+    }
+
+    public function testPreferencesShowsStoredValues(): void
+    {
+        $this->db->insert('user_preferences', ['user_id' => 1, 'locale' => 'en', 'notifications_enabled' => 0]);
+        $app = $this->mockApp($this->buildRequest([]));
+        $app->expects($this->once())->method('render')->with(
+            'profil/preferences',
+            $this->callback(static fn (array $d) => $d['selectedLocale'] === 'en' && $d['notificationsChecked'] === false)
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->preferences();
+    }
+
+    public function testSavePreferencesCreatesRowOnFirstSave(): void
+    {
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'locale' => 'en', 'notifications_enabled' => '1']));
+        $app->expects($this->once())->method('redirect')->with('/profil/preferences');
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->savePreferences();
+
+        $row = $this->db->fetchRow('SELECT locale, notifications_enabled FROM user_preferences WHERE user_id = 1');
+        $this->assertNotNull($row);
+        $this->assertSame('en', $row['locale']);
+        $this->assertSame(1, (int) $row['notifications_enabled']);
+    }
+
+    public function testSavePreferencesUncheckedNotificationsStoresZero(): void
+    {
+        // Case décochée : le champ n'est pas envoyé du tout dans le POST.
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'locale' => 'fr']));
+        $app->method('redirect');
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->savePreferences();
+
+        $row = $this->db->fetchRow('SELECT notifications_enabled FROM user_preferences WHERE user_id = 1');
+        $this->assertNotNull($row);
+        $this->assertSame(0, (int) $row['notifications_enabled']);
+    }
+
+    public function testSavePreferencesUpdatesExistingRowRatherThanDuplicating(): void
+    {
+        $this->db->insert('user_preferences', ['user_id' => 1, 'locale' => 'fr', 'notifications_enabled' => 1]);
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'locale' => 'en', 'notifications_enabled' => '1']));
+        $app->method('redirect');
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->savePreferences();
+
+        $rows = $this->db->fetchAll('SELECT locale FROM user_preferences WHERE user_id = 1');
+        $this->assertCount(1, $rows);
+        $this->assertSame('en', $rows[0]['locale']);
+    }
+
+    public function testSavePreferencesRejectsUnknownLocale(): void
+    {
+        $app = $this->mockApp($this->buildRequest(['csrf' => 'x', 'locale' => 'zz']));
+        $app->expects($this->once())->method('render')->with(
+            'profil/preferences',
+            $this->callback(static fn (array $d) => isset($d['errors']['locale']))
+        );
+
+        (new ProfilController($app, $this->mockAuth(), $this->db))->savePreferences();
+
+        $this->assertNull($this->db->fetchRow('SELECT user_id FROM user_preferences WHERE user_id = 1'));
     }
 }

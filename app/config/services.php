@@ -95,12 +95,12 @@ $session = new Session($sessionOptions);
 // notFound() délègue à halt(404, ...) : un seul rendu pour les deux origines
 // (route inexistante, et nos propres appels halt(404/403, ...) dans le code).
 // ---------------------------------------------------------------------------
-$app->map('halt', function (int $code = 200, string $message = '', bool $actuallyExit = true) use ($app, $viewRenderer, $session, $config) {
+$app->map('halt', function (int $code = 200, string $message = '', bool $actuallyExit = true) use ($app, $viewRenderer, $session, $config, $db) {
     if ($app->response()->getHeader('Cache-Control') === null) {
         $app->response()->cache(0);
     }
-    if ($code === 403 || $code === 404) {
-        $auth = new Auth($session, $config, $app);
+    if (($code === 403 || $code === 404) && $db !== null) {
+        $auth = new Auth($session, $config, $app, $db);
         $html = $viewRenderer->render('errors/' . $code, $auth->view(['detail' => $message]));
         $app->response()->clearBody()->status($code);
         $app->response()->write($html)->send();

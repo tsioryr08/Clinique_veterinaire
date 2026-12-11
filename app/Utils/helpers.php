@@ -29,6 +29,20 @@ if (!function_exists('mga')) {
     }
 }
 
+if (!function_exists('t')) {
+    /**
+     * Libellé traduit pour la langue active (voir App\Utils\Translator,
+     * activée par Auth::view() selon la préférence de l'utilisateur
+     * connecté). Repli sur le français, puis sur la clé elle-même si
+     * introuvable dans les deux — jamais d'erreur côté vue pour une clé
+     * manquante.
+     */
+    function t(string $key): string
+    {
+        return \App\Utils\Translator::get($key);
+    }
+}
+
 if (!function_exists('breadcrumb')) {
     /**
      * Fil d'Ariane pour les écrans de détail/formulaire : même police et

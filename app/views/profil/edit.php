@@ -46,4 +46,5 @@ $emailToken = $emailToken ?? null;
         <p><button type="submit">Enregistrer</button></p>
     </form>
     <p><a href="<?= e($base_url) ?>profil/mot-de-passe">Changer mon mot de passe</a></p>
+    <p><a href="<?= e($base_url) ?>profil/preferences"><?= e(t('prefs.link_from_profile')) ?></a></p>
 </div>

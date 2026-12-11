@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Utils;
 
+use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 
@@ -24,12 +25,14 @@ class Auth
     private Session $session;
     private Config $config;
     private Engine $app;
+    private SimplePdo $db;
 
-    public function __construct(Session $session, Config $config, Engine $app)
+    public function __construct(Session $session, Config $config, Engine $app, SimplePdo $db)
     {
         $this->session = $session;
         $this->config = $config;
         $this->app = $app;
+        $this->db = $db;
     }
 
     /** @return array{id:int,email:string,role:string}|null */
@@ -124,11 +127,19 @@ class Auth
     /**
      * Données communes à toutes les vues.
      *
+     * Active aussi le dictionnaire de libellés (App\Utils\Translator) selon
+     * la préférence de langue de l'utilisateur connecté, pour que t() et
+     * $locale soient prêts dès que layout.php s'exécute — sans que chaque
+     * contrôleur n'ait à y penser.
+     *
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
     public function view(array $data = []): array
     {
+        [$locale, $notificationsEnabled] = $this->preferences();
+        Translator::activate($locale);
+
         return $data + [
             'user' => $this->user(),
             'csrf' => $this->csrf(),
@@ -136,6 +147,38 @@ class Auth
             'clinic_name' => 'Clinique vétérinaire', // nom provisoire, à remplacer ici
             'base_url' => $this->config->baseUrl(),
             'csp_nonce' => (string) $this->app->get('csp_nonce'),
+            'locale' => $locale,
+            'notificationsEnabled' => $notificationsEnabled,
         ];
+    }
+
+    /**
+     * Préférences de l'utilisateur connecté : lues en base à chaque rendu de
+     * page (coût négligeable, une seule ligne par clé primaire) pour que le
+     * choix retrouve l'utilisateur après une déconnexion/reconnexion, y
+     * compris depuis un autre navigateur ou un autre appareil — pas de
+     * cookie ni de session pour stocker ce choix. Valeurs par défaut
+     * (français, notifications activées) tant qu'aucune ligne n'existe
+     * encore pour cet utilisateur (voir schema/04_user_preferences.sql).
+     *
+     * @return array{0:string,1:bool}
+     */
+    private function preferences(): array
+    {
+        $user = $this->user();
+        if ($user === null) {
+            return [Translator::DEFAULT_LOCALE, true];
+        }
+
+        $row = $this->db->fetchRow(
+            'SELECT locale, notifications_enabled FROM user_preferences WHERE user_id = ?',
+            [$user['id']]
+        );
+        if ($row === null) {
+            return [Translator::DEFAULT_LOCALE, true];
+        }
+
+        $data = $row->getData();
+        return [Translator::normalize((string) $data['locale']), (bool) $data['notifications_enabled']];
     }
 }
