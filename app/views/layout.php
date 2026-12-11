@@ -35,12 +35,16 @@ $csp_nonce = $csp_nonce ?? '';
                 <?php if ($user && ($user['role'] === 'manager' || $user['role'] === 'admin')): ?>
                     <a href="<?= e($base_url) ?>clients">Clients</a>
                     <a href="<?= e($base_url) ?>animaux">Animaux</a>
+                    <a href="<?= e($base_url) ?>gestion/services">Catalogue</a>
+                    <a href="<?= e($base_url) ?>commandes">Commandes</a>
+                    <a href="<?= e($base_url) ?>tableau-de-bord">Tableau de bord</a>
                 <?php endif; ?>
                 <?php if ($user && $user['role'] === 'admin'): ?>
                     <a href="<?= e($base_url) ?>admin/comptes">Comptes</a>
                 <?php endif; ?>
                 <?php if ($user && $user['role'] === 'user'): ?>
                     <a href="<?= e($base_url) ?>animaux">Mes animaux</a>
+                    <a href="<?= e($base_url) ?>commandes">Mes rendez-vous</a>
                 <?php endif; ?>
                 <?php if ($user): ?>
                     <a href="<?= e($base_url) ?>historique">Historique</a>

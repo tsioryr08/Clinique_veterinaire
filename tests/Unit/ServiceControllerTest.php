@@ -37,6 +37,7 @@ class ServiceControllerTest extends TestCase
                 duration_minutes INTEGER,
                 image TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
+                deleted_at TEXT,
                 sort_order INTEGER NOT NULL DEFAULT 0
             )'
         );
@@ -49,17 +50,31 @@ class ServiceControllerTest extends TestCase
                 sort_order INTEGER NOT NULL DEFAULT 0
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE service_categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, deleted_at TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE service_category_links (
+                service_id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL
+            )'
+        );
+        $this->db->insert('service_categories', ['slug' => 'soins', 'name' => 'Soins']);
         $this->db->insert('services', [
             'slug' => 'toilettage', 'name' => 'Toilettage', 'short_description' => 'Bain et coupe.',
             'description' => 'Description complète.', 'price_from' => 25000, 'duration_minutes' => 60,
             'image' => 'services/toilettage.jpg', 'is_active' => 1, 'sort_order' => 1,
         ]);
+        $this->db->insert('service_category_links', ['service_id' => 1, 'category_id' => 1]);
         $this->db->insert('services', [
             'slug' => 'service-desactive', 'name' => 'Désactivé', 'short_description' => '...',
             'description' => '...', 'price_from' => 1000, 'duration_minutes' => null,
             'image' => null, 'is_active' => 0, 'sort_order' => 2,
         ]);
         $this->db->insert('service_options', ['service_id' => 1, 'label' => 'Petit chien', 'price' => 25000, 'sort_order' => 1]);
+        $this->db->insert('service_options', ['service_id' => 1, 'label' => 'Chat', 'price' => 20000, 'sort_order' => 2]);
     }
 
     protected function tearDown(): void
@@ -75,6 +90,16 @@ class ServiceControllerTest extends TestCase
         $services = ServiceController::activeServices($this->db);
         $this->assertCount(1, $services);
         $this->assertSame('toilettage', $services[0]['slug']);
+        $this->assertSame('Soins', $services[0]['category_name']);
+        $this->assertSame(20000, (int) $services[0]['price_from']);
+    }
+
+    public function testActiveServicesCanFilterCategory(): void
+    {
+        $services = ServiceController::activeServices($this->db, 'soins');
+        $this->assertCount(1, $services);
+        $this->assertSame('toilettage', $services[0]['slug']);
+        $this->assertSame([], ServiceController::activeServices($this->db, 'autre'));
     }
 
     public function testFindActiveBySlugReturnsNullForUnknownOrMalformedSlug(): void
@@ -90,6 +115,7 @@ class ServiceControllerTest extends TestCase
         $service = ServiceController::findActiveBySlug($this->db, 'toilettage');
         $this->assertNotNull($service);
         $this->assertSame('Toilettage', $service['name']);
+        $this->assertSame(20000, (int) $service['price_from']);
     }
 
     public function testShowRendersServiceWithOptions(): void
@@ -105,7 +131,8 @@ class ServiceControllerTest extends TestCase
                 'services/show',
                 $this->callback(function (array $data): bool {
                     return $data['service']['slug'] === 'toilettage'
-                        && count($data['options']) === 1;
+                        && count($data['options']) === 2
+                        && $data['service']['price_from'] === 20000;
                 })
             );
 

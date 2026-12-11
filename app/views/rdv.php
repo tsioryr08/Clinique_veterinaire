@@ -12,8 +12,9 @@ $returnPath = $service !== null
     <?php endif; ?>
 
     <?php if ($user): ?>
-        <p>Vous êtes connecté. La réservation en ligne arrive bientôt.</p>
-        <p><a href="<?= e($base_url) ?>profil">Vérifier mes coordonnées</a></p>
+        <p>Vous êtes connecté. Vérifiez vos coordonnées, puis choisissez les services et le créneau souhaités.</p>
+        <p><a class="btn btn-accent" href="<?= e($returnPath) ?>">Continuer ma réservation</a>
+           <a href="<?= e($base_url) ?>profil">Vérifier mes coordonnées</a></p>
     <?php else: ?>
         <p>Pour réserver, connectez-vous ou créez votre compte. Cela nous permet de suivre vos animaux et vos rendez-vous.</p>
         <p>

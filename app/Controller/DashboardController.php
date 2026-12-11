@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Utils\Auth;
+use DateTimeImmutable;
+use flight\database\SimplePdo;
+use flight\Engine;
+
+/** Manager dashboard for appointment volume and collected revenue. */
+class DashboardController
+{
+    private Engine $app;
+    private Auth $auth;
+    private SimplePdo $db;
+
+    public function __construct(Engine $app, Auth $auth, SimplePdo $db)
+    {
+        $this->app = $app;
+        $this->auth = $auth;
+        $this->db = $db;
+    }
+
+    public function index(): void
+    {
+        if (!$this->auth->hasRole('manager', 'admin')) {
+            $this->app->halt(403, 'Accès interdit : droits insuffisants.');
+            return;
+        }
+
+        $query = $this->app->request()->query;
+        $today = new DateTimeImmutable('today');
+        $defaultFrom = $today->modify('first day of this month')->format('Y-m-d');
+        $defaultTo = $today->format('Y-m-d');
+        $fromValue = $this->queryString($query, 'du');
+        $toValue = $this->queryString($query, 'au');
+        $from = $this->validDate($fromValue) ?? $defaultFrom;
+        $to = $this->validDate($toValue) ?? $defaultTo;
+        $formFrom = $fromValue !== '' && $this->validDate($fromValue) === null ? $fromValue : $from;
+        $formTo = $toValue !== '' && $this->validDate($toValue) === null ? $toValue : $to;
+        $errors = [];
+        if ($fromValue !== '' && $this->validDate($fromValue) === null) {
+            $errors['du'] = 'Date de début invalide.';
+        }
+        if ($toValue !== '' && $this->validDate($toValue) === null) {
+            $errors['au'] = 'Date de fin invalide.';
+        }
+        if ($from > $to) {
+            $errors['du'] = 'La date de début doit précéder la date de fin.';
+            $from = $defaultFrom;
+            $to = $defaultTo;
+        }
+
+        $exclusiveTo = DateTimeImmutable::createFromFormat('!Y-m-d', $to);
+        if ($exclusiveTo === false) {
+            $exclusiveTo = $today;
+        }
+        $endExclusive = $exclusiveTo->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+        $startInclusive = $from . ' 00:00:00';
+
+        $todayCount = (int) $this->db->fetchField(
+            "SELECT COUNT(DISTINCT o.id)
+             FROM orders o
+             JOIN order_appointments a ON a.order_id = o.id
+             WHERE o.deleted_at IS NULL AND a.status <> 'cancelled'
+               AND a.starts_at >= ? AND a.starts_at < ?",
+            [$today->format('Y-m-d') . ' 00:00:00', $today->modify('+1 day')->format('Y-m-d') . ' 00:00:00']
+        );
+        $summary = $this->db->fetchRow(
+            "SELECT COUNT(DISTINCT CASE WHEN a.status = 'draft' THEN o.id END) AS pending_count,
+                    COALESCE(SUM(CASE WHEN a.payment_status = 'paid' AND a.status <> 'cancelled'
+                                      THEN ol.unit_price * ol.quantity ELSE 0 END), 0) AS revenue
+             FROM orders o
+             JOIN order_appointments a ON a.order_id = o.id
+             LEFT JOIN order_lines ol ON ol.order_id = o.id
+             WHERE o.deleted_at IS NULL AND a.starts_at >= ? AND a.starts_at < ?",
+            [$startInclusive, $endExclusive]
+        );
+        // Main chart query aggregates the same non-deleted appointments and line snapshots as the summary.
+        $dailyRows = $this->db->fetchAll(
+            "SELECT DATE(a.starts_at) AS booking_date,
+                    COUNT(DISTINCT CASE WHEN a.status <> 'cancelled' THEN o.id END) AS booking_count,
+                    COALESCE(SUM(CASE WHEN a.payment_status = 'paid' AND a.status <> 'cancelled'
+                                      THEN ol.unit_price * ol.quantity ELSE 0 END), 0) AS revenue
+             FROM orders o
+             JOIN order_appointments a ON a.order_id = o.id
+             LEFT JOIN order_lines ol ON ol.order_id = o.id
+             WHERE o.deleted_at IS NULL AND a.starts_at >= ? AND a.starts_at < ?
+             GROUP BY DATE(a.starts_at)
+             ORDER BY DATE(a.starts_at)",
+            [$startInclusive, $endExclusive]
+        );
+        $daily = array_map(static fn ($row) => is_array($row) ? $row : $row->getData(), $dailyRows);
+        $maxRevenue = 0;
+        foreach ($daily as $point) {
+            $maxRevenue = max($maxRevenue, (int) $point['revenue']);
+        }
+        $pointCount = count($daily);
+        $chartPoints = [];
+        foreach ($daily as $index => $point) {
+            $x = $pointCount > 1 ? (int) round($index * 800 / ($pointCount - 1)) : 400;
+            $y = 220 - (int) round(((int) $point['revenue'] / max(1, $maxRevenue)) * 200);
+            $chartPoints[] = [
+                'x' => $x,
+                'y' => $y,
+                'date' => (string) $point['booking_date'],
+                'revenue' => (int) $point['revenue'],
+                'booking_count' => (int) $point['booking_count'],
+            ];
+        }
+
+        $summaryData = $summary !== null ? $summary->getData() : [];
+        $this->app->render('dashboard/index', $this->auth->view([
+            'from' => $formFrom,
+            'to' => $formTo,
+            'periodFrom' => $from,
+            'periodTo' => $to,
+            'errors' => $errors,
+            'todayCount' => $todayCount,
+            'pendingCount' => (int) ($summaryData['pending_count'] ?? 0),
+            'revenue' => (int) ($summaryData['revenue'] ?? 0),
+            'chartPoints' => $chartPoints,
+            'chartPolyline' => implode(' ', array_map(
+                static fn (array $point): string => $point['x'] . ',' . $point['y'],
+                $chartPoints
+            )),
+        ]));
+    }
+
+    private function validDate(string $date): ?string
+    {
+        if ($date === '') {
+            return null;
+        }
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        return $parsed !== false && $parsed->format('Y-m-d') === $date ? $date : null;
+    }
+
+    private function queryString(object $query, string $key): string
+    {
+        $value = $query->{$key} ?? '';
+        return is_scalar($value) ? (string) $value : '';
+    }
+}

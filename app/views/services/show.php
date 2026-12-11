@@ -23,6 +23,8 @@ if (!empty($service['duration_minutes'])) {
 
     <h1><?= e($service['name']) ?></h1>
 
+    <?php if (!empty($service['category_name'])): ?><p class="muted"><?= e($service['category_name']) ?></p><?php endif; ?>
+
     <div class="service-meta">
         <span><strong>À partir de <?= mga((int) $service['price_from']) ?></strong></span>
         <?php if ($duration !== null): ?><span>Durée indicative : <?= e($duration) ?></span><?php endif; ?>

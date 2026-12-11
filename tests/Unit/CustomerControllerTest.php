@@ -47,6 +47,17 @@ class CustomerControllerTest extends TestCase
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE order_appointments (
+                order_id INTEGER PRIMARY KEY, starts_at TEXT, status TEXT, payment_status TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE order_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, service_name TEXT,
+                unit_price INTEGER, quantity INTEGER
+            )'
+        );
         for ($i = 1; $i <= 23; $i++) {
             $this->db->insert('customers', [
                 'first_name' => 'Prenom' . $i, 'last_name' => sprintf('Nom%02d', $i), 'phone' => '034 00 000 ' . $i,

@@ -30,16 +30,21 @@
     <?php endif; ?>
 
     <h2>Historique des commandes</h2>
-    <p class="muted">Le détail des commandes (produits, montants) dépend du module catalogue, pas encore livré ; seule la date est disponible pour l'instant.</p>
     <?php if (empty($orders)): ?>
         <p class="muted">Aucune commande enregistrée.</p>
     <?php else: ?>
         <div class="table-wrap">
         <table>
-            <thead><tr><th>Commande</th><th>Date</th></tr></thead>
+            <thead><tr><th>Rendez-vous</th><th>Date</th><th>Services</th><th>Statut</th><th>Total</th></tr></thead>
             <tbody>
             <?php foreach ($orders as $o): ?>
-                <tr><td>#<?= (int) $o['id'] ?></td><td><?= e(substr((string) $o['created_at'], 0, 10)) ?></td></tr>
+                <tr>
+                    <td><a href="<?= e($base_url) ?>commandes/<?= (int) $o['id'] ?>">#<?= (int) $o['id'] ?></a></td>
+                    <td><?= e(substr((string) ($o['starts_at'] ?? $o['created_at']), 0, 16)) ?></td>
+                    <td><?= e($o['service_names'] ?? '—') ?></td>
+                    <td><?= e(['draft' => 'En attente', 'validated' => 'Confirmé', 'delivered' => 'Terminé', 'cancelled' => 'Annulé'][$o['status'] ?? ''] ?? 'Ancienne commande') ?></td>
+                    <td><?= mga((int) $o['total_amount']) ?></td>
+                </tr>
             <?php endforeach; ?>
             </tbody>
         </table>

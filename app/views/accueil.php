@@ -24,8 +24,24 @@
         <p>Une sélection de soins courants. Chaque fiche détaille ce qui est inclus et le tarif indicatif.</p>
     </div>
 
+    <?php if (!empty($categories)): ?>
+        <form class="catalog-filters" method="get" action="<?= e($base_url) ?>">
+            <label for="service-category">Catégorie</label>
+            <select id="service-category" name="category">
+                <option value="">Toutes les catégories</option>
+                <?php foreach ($categories as $category): ?>
+                    <option value="<?= e($category['slug']) ?>" <?= $selectedCategory === $category['slug'] ? 'selected' : '' ?>>
+                        <?= e($category['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit">Filtrer</button>
+            <?php if ($selectedCategory !== ''): ?><a href="<?= e($base_url) ?>#services">Effacer le filtre</a><?php endif; ?>
+        </form>
+    <?php endif; ?>
+
     <?php if (empty($services)): ?>
-        <p class="empty-state">Aucun service disponible pour le moment.</p>
+        <p class="empty-state">Aucun service ne correspond à cette catégorie.</p>
     <?php else: ?>
         <div class="service-grid">
             <?php foreach ($services as $s): ?>
@@ -40,7 +56,9 @@
                         <?php endif; ?>
                         <div class="body">
                             <h3><?= e($s['name']) ?></h3>
+                            <?php if (!empty($s['category_name'])): ?><span class="muted"><?= e($s['category_name']) ?></span><?php endif; ?>
                             <p><?= e($s['short_description']) ?></p>
+                            <?php if (!empty($s['duration_minutes'])): ?><span class="muted"><?= (int) $s['duration_minutes'] ?> min environ</span><?php endif; ?>
                             <span class="price">À partir de <?= mga((int) $s['price_from']) ?></span>
                         </div>
                     </a>

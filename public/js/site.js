@@ -1,5 +1,19 @@
 (function () {
     'use strict';
+    document.querySelectorAll('form[data-debounce-search]').forEach(function (form) {
+        var input = form.querySelector('[data-debounce-input]');
+        if (!input) {
+            return;
+        }
+        var timer;
+        input.addEventListener('input', function () {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                form.requestSubmit();
+            }, 400);
+        });
+    });
+
     var toggle = document.querySelector('.nav-toggle');
     var nav = document.getElementById('site-nav');
     if (!toggle || !nav) {
