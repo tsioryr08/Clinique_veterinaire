@@ -51,6 +51,13 @@ class AnimalControllerTest extends TestCase
                 original_name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER,
+                target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
         // Client 1 (user_id 10 = Hanta) possède l'animal 1 ; client 2 (user_id 20 = Mamy) possède l'animal 2.
         $this->db->insert('customers', ['user_id' => 10, 'first_name' => 'Hanta', 'last_name' => 'Rakoto', 'phone' => '034 1']);
         $this->db->insert('customers', ['user_id' => 20, 'first_name' => 'Mamy', 'last_name' => 'Andria', 'phone' => '034 2']);
@@ -301,6 +308,11 @@ class AnimalControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertNotNull($row->getData()['deleted_at']);
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'animal.soft_deleted' AND target_id = 1");
+        $this->assertNotNull($log);
+        $this->assertSame('Rex', $log->getData()['target_label']);
+        $this->assertSame('x@x.mg', $log->getData()['actor_email']);
     }
 
     public function testDeleteOfAnotherOwnersAnimalHalts404AndDoesNotDelete(): void

@@ -63,6 +63,20 @@ class AuthControllerTest extends TestCase
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
+
+        $this->db->exec(
+            'CREATE TABLE login_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, ip TEXT NOT NULL, attempted_at INTEGER NOT NULL
+            )'
+        );
+
+        $this->db->exec(
+            'CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, target_type TEXT, target_id INTEGER,
+                target_label TEXT, actor_user_id INTEGER, actor_email TEXT, details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
     }
 
     protected function tearDown(): void
@@ -162,6 +176,45 @@ class AuthControllerTest extends TestCase
     private function throttle(): LoginThrottle
     {
         return new LoginThrottle($this->db);
+    }
+
+    public function testFailedLoginWithWrongPasswordIsAuditLoggedWithoutThePassword(): void
+    {
+        $request = $this->buildRequest([
+            'csrf' => 'x',
+            'email' => 'hanta@example.mg',
+            'password' => 'MauvaisMotDePasse',
+        ]);
+        $app = $this->mockApp($request);
+        $app->expects($this->once())->method('render');
+
+        (new AuthController($app, $this->mockAuth(), $this->db, $this->throttle()))->login();
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'auth.login_failed'");
+        $this->assertNotNull($log);
+        $data = $log->getData();
+        $this->assertSame('hanta@example.mg', $data['target_label']);
+        $this->assertStringNotContainsString('MauvaisMotDePasse', (string) $data['details']);
+        $this->assertStringNotContainsString('MauvaisMotDePasse', (string) $data['target_label']);
+    }
+
+    public function testFailedLoginWithUnknownEmailIsAuditLogged(): void
+    {
+        $request = $this->buildRequest([
+            'csrf' => 'x',
+            'email' => 'inconnu@example.mg',
+            'password' => 'peu-importe',
+        ]);
+        $app = $this->mockApp($request);
+        $app->expects($this->once())->method('render');
+
+        (new AuthController($app, $this->mockAuth(), $this->db, $this->throttle()))->login();
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'auth.login_failed'");
+        $this->assertNotNull($log);
+        $data = $log->getData();
+        $this->assertNull($data['target_id']);
+        $this->assertSame('inconnu@example.mg', $data['target_label']);
     }
 
     public function testForgotPasswordGeneratesHashedSingleUseTokenForExistingAccount(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use App\Utils\LoginThrottle;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -67,6 +68,18 @@ class AuthController
 
         if (!$ok) {
             $this->throttle->recordFailure($email, $ip);
+            // Jamais le mot de passe saisi : seulement l'adresse tentée et pourquoi ça a échoué,
+            // utile pour un admin qui enquête sur une attaque par force brute.
+            AuditLog::record(
+                $this->db,
+                AuditLog::LOGIN_FAILED,
+                $row !== null ? 'user' : null,
+                $row !== null ? (int) $row['id'] : null,
+                $email,
+                null,
+                null,
+                ($row !== null ? 'Mot de passe incorrect' : 'Adresse inconnue') . ' (IP ' . $ip . ')'
+            );
             $this->app->render('auth/login', $this->auth->view([
                 'errors' => ['global' => 'Identifiants invalides.'],
                 'old' => ['email' => $email],

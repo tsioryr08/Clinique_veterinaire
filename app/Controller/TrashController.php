@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use flight\database\SimplePdo;
 use flight\Engine;
 
@@ -67,7 +68,17 @@ class TrashController
     public function restoreCustomer(string $id): void
     {
         $this->checkCsrf();
-        $n = $this->db->update('customers', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [(int) $id]);
+        $customerId = (int) $id;
+        $before = $this->db->fetchRow('SELECT first_name, last_name FROM customers WHERE id = ?', [$customerId]);
+        $n = $this->db->update('customers', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$customerId]);
+        if ($n > 0) {
+            $this->logAction(
+                AuditLog::CUSTOMER_RESTORED,
+                'customer',
+                $customerId,
+                $before !== null ? $before['first_name'] . ' ' . $before['last_name'] : null
+            );
+        }
         $this->auth->flash($n > 0 ? 'ok' : 'err', $n > 0 ? 'Client restauré.' : 'Client introuvable dans la corbeille.');
         $this->app->redirect('/admin/corbeille');
     }
@@ -76,8 +87,11 @@ class TrashController
     {
         $this->checkCsrf();
         $customerId = (int) $id;
-        $exists = $this->db->fetchRow('SELECT id FROM customers WHERE id = ? AND deleted_at IS NOT NULL', [$customerId]);
-        if ($exists === null) {
+        $before = $this->db->fetchRow(
+            'SELECT first_name, last_name FROM customers WHERE id = ? AND deleted_at IS NOT NULL',
+            [$customerId]
+        );
+        if ($before === null) {
             $this->app->halt(404, 'Client introuvable dans la corbeille.');
             return;
         }
@@ -91,6 +105,7 @@ class TrashController
             return;
         }
         $this->db->delete('customers', 'id = ?', [$customerId]);
+        $this->logAction(AuditLog::CUSTOMER_HARD_DELETED, 'customer', $customerId, $before['first_name'] . ' ' . $before['last_name']);
         $this->auth->flash('ok', 'Client supprimé définitivement.');
         $this->app->redirect('/admin/corbeille');
     }
@@ -98,7 +113,12 @@ class TrashController
     public function restoreAnimal(string $id): void
     {
         $this->checkCsrf();
-        $n = $this->db->update('animals', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [(int) $id]);
+        $animalId = (int) $id;
+        $before = $this->db->fetchRow('SELECT name FROM animals WHERE id = ?', [$animalId]);
+        $n = $this->db->update('animals', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$animalId]);
+        if ($n > 0) {
+            $this->logAction(AuditLog::ANIMAL_RESTORED, 'animal', $animalId, $before !== null ? (string) $before['name'] : null);
+        }
         $this->auth->flash($n > 0 ? 'ok' : 'err', $n > 0 ? 'Animal restauré.' : 'Animal introuvable dans la corbeille.');
         $this->app->redirect('/admin/corbeille');
     }
@@ -107,8 +127,8 @@ class TrashController
     {
         $this->checkCsrf();
         $animalId = (int) $id;
-        $exists = $this->db->fetchRow('SELECT id FROM animals WHERE id = ? AND deleted_at IS NOT NULL', [$animalId]);
-        if ($exists === null) {
+        $before = $this->db->fetchRow('SELECT name FROM animals WHERE id = ? AND deleted_at IS NOT NULL', [$animalId]);
+        if ($before === null) {
             $this->app->halt(404, 'Animal introuvable dans la corbeille.');
             return;
         }
@@ -126,6 +146,7 @@ class TrashController
             return;
         }
         $this->db->delete('animals', 'id = ?', [$animalId]);
+        $this->logAction(AuditLog::ANIMAL_HARD_DELETED, 'animal', $animalId, (string) $before['name']);
         $this->auth->flash('ok', 'Animal supprimé définitivement.');
         $this->app->redirect('/admin/corbeille');
     }
@@ -133,7 +154,12 @@ class TrashController
     public function restoreOrder(string $id): void
     {
         $this->checkCsrf();
-        $n = $this->db->update('orders', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [(int) $id]);
+        $orderId = (int) $id;
+        $before = $this->orderLabel($orderId);
+        $n = $this->db->update('orders', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$orderId]);
+        if ($n > 0) {
+            $this->logAction(AuditLog::ORDER_RESTORED, 'order', $orderId, $before);
+        }
         $this->auth->flash($n > 0 ? 'ok' : 'err', $n > 0 ? 'Commande restaurée.' : 'Commande introuvable dans la corbeille.');
         $this->app->redirect('/admin/corbeille');
     }
@@ -152,6 +178,7 @@ class TrashController
             $this->app->halt(404, 'Commande introuvable dans la corbeille.');
             return;
         }
+        $before = $this->orderLabel($orderId);
         $this->db->beginTransaction();
         try {
             $this->db->delete('order_lines', 'order_id = ?', [$orderId]);
@@ -164,8 +191,41 @@ class TrashController
             }
             throw $exception;
         }
+        $this->logAction(AuditLog::ORDER_HARD_DELETED, 'order', $orderId, $before);
         $this->auth->flash('ok', 'Commande supprimée définitivement.');
         $this->app->redirect('/admin/corbeille');
+    }
+
+    private function orderLabel(int $orderId): ?string
+    {
+        $row = $this->db->fetchRow(
+            'SELECT c.first_name, c.last_name, an.name AS animal_name
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id
+             LEFT JOIN order_appointments a ON a.order_id = o.id
+             LEFT JOIN animals an ON an.id = a.animal_id
+             WHERE o.id = ?',
+            [$orderId]
+        );
+        if ($row === null) {
+            return null;
+        }
+        $animalName = $row['animal_name'] ?? null;
+        return $row['first_name'] . ' ' . $row['last_name'] . ($animalName !== null ? ' / ' . $animalName : '');
+    }
+
+    private function logAction(string $action, string $targetType, int $targetId, ?string $targetLabel): void
+    {
+        $actor = $this->auth->user();
+        AuditLog::record(
+            $this->db,
+            $action,
+            $targetType,
+            $targetId,
+            $targetLabel,
+            $actor !== null ? (int) $actor['id'] : null,
+            $actor['email'] ?? null
+        );
     }
 
     private function checkCsrf(): void
