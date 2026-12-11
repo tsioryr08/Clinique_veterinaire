@@ -26,6 +26,7 @@ class ServiceAdminControllerTest extends TestCase
         $this->db->exec('CREATE TABLE services (id INTEGER PRIMARY KEY, slug TEXT, name TEXT, short_description TEXT, description TEXT, price_from INTEGER, duration_minutes INTEGER, image TEXT, is_active INTEGER, deleted_at TEXT, sort_order INTEGER)');
         $this->db->exec('CREATE TABLE service_categories (id INTEGER PRIMARY KEY, slug TEXT, name TEXT, is_active INTEGER, deleted_at TEXT)');
         $this->db->exec('CREATE TABLE service_category_links (service_id INTEGER, category_id INTEGER)');
+        $this->db->exec('CREATE TABLE service_options (id INTEGER PRIMARY KEY, service_id INTEGER, label TEXT, price INTEGER, sort_order INTEGER, stock_quantity INTEGER)');
         $this->db->insert('service_categories', ['id' => 1, 'slug' => 'soins', 'name' => 'Soins', 'is_active' => 1]);
         $this->db->insert('services', [
             'id' => 1, 'slug' => 'toilettage', 'name' => 'Toilettage', 'short_description' => 'Soin',
@@ -33,6 +34,17 @@ class ServiceAdminControllerTest extends TestCase
             'is_active' => 1, 'sort_order' => 1,
         ]);
         $this->db->insert('service_category_links', ['service_id' => 1, 'category_id' => 1]);
+
+        $this->db->insert('service_categories', ['id' => 2, 'slug' => 'pharmacie-alimentation', 'name' => 'Pharmacie et alimentation', 'is_active' => 1]);
+        $this->db->insert('services', [
+            'id' => 2, 'slug' => 'pharmacie-alimentation', 'name' => 'Pharmacie et alimentation', 'short_description' => 'Pharmacie',
+            'description' => 'Description', 'price_from' => 5000, 'duration_minutes' => null,
+            'is_active' => 1, 'sort_order' => 2,
+        ]);
+        $this->db->insert('service_category_links', ['service_id' => 2, 'category_id' => 2]);
+        $this->db->insert('service_options', ['service_id' => 1, 'label' => 'Petit chien', 'price' => 25000, 'sort_order' => 1, 'stock_quantity' => null]);
+        $this->db->insert('service_options', ['service_id' => 2, 'label' => 'Vermifuge', 'price' => 8000, 'sort_order' => 1, 'stock_quantity' => 3]);
+        $this->db->insert('service_options', ['service_id' => 2, 'label' => 'Croquettes 10kg', 'price' => 45000, 'sort_order' => 2, 'stock_quantity' => 25]);
     }
 
     protected function tearDown(): void
@@ -96,5 +108,57 @@ class ServiceAdminControllerTest extends TestCase
         $this->assertNotNull($row);
         $this->assertSame(0, (int) $row->getData()['is_active']);
         $this->assertNotNull($row->getData()['deleted_at']);
+    }
+
+    /**
+     * @param array<string,mixed> $query
+     * @return Engine&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private function mockApp(array $query = [])
+    {
+        $request = new Request();
+        $request->query = new Collection($query);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'render'])->getMock();
+        $app->method('request')->willReturn($request);
+        return $app;
+    }
+
+    /** @return Auth&\PHPUnit\Framework\MockObject\MockObject */
+    private function mockAuth()
+    {
+        $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()->getMock();
+        $auth->method('view')->willReturnCallback(static fn (array $data) => $data);
+        return $auth;
+    }
+
+    public function testPharmacyStockListsOnlyArticlesOfThePharmacyCategory(): void
+    {
+        $app = $this->mockApp();
+        $app->expects($this->once())->method('render')->with(
+            'gestion/pharmacie/index',
+            $this->callback(static function (array $data): bool {
+                $labels = array_map(static fn ($a) => $a['label'], $data['articles']);
+                return count($data['articles']) === 2
+                    && in_array('Vermifuge', $labels, true)
+                    && in_array('Croquettes 10kg', $labels, true)
+                    && !$data['onlyLow'];
+            })
+        );
+
+        (new ServiceAdminController($app, $this->mockAuth(), $this->db))->pharmacyStock();
+    }
+
+    public function testPharmacyStockFilterKeepsOnlyLowStockArticles(): void
+    {
+        $app = $this->mockApp(['filtre' => 'bas']);
+        $app->expects($this->once())->method('render')->with(
+            'gestion/pharmacie/index',
+            $this->callback(static fn (array $data): bool => count($data['articles']) === 1
+                && $data['articles'][0]['label'] === 'Vermifuge'
+                && $data['onlyLow'])
+        );
+
+        (new ServiceAdminController($app, $this->mockAuth(), $this->db))->pharmacyStock();
     }
 }

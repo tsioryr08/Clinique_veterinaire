@@ -157,13 +157,23 @@ CREATE TABLE services (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Variantes de prix optionnelles pour un service (ex. toilettage petit/grand chien)
+-- Variantes de prix optionnelles pour un service (ex. toilettage petit/grand chien),
+-- et, pour le seul service "Pharmacie et alimentation" (slug pharmacie-alimentation,
+-- PAS une ligne de service_categories : il est classé dans la catégorie générique
+-- "Services complémentaires"), les articles physiques qu'il regroupe (médicaments,
+-- antiparasitaires, croquettes, accessoires...).
+-- stock_quantity reste NULL pour toute option qui n'est pas un article physique
+-- (ex. les tailles de toilettage ci-dessous) : une prestation n'a pas de stock.
+-- Seules les lignes du service "Pharmacie et alimentation" ont une valeur non NULL
+-- (voir seed/02_services.sql et ServiceAdminController::PHARMACY_SERVICE_SLUG /
+-- LOW_STOCK_THRESHOLD).
 CREATE TABLE service_options (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     service_id INTEGER NOT NULL REFERENCES services(id),
     label TEXT NOT NULL,
     price INTEGER NOT NULL, -- en MGA
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    stock_quantity INTEGER -- NULL = pas un article physique (pas de suivi de stock)
 );
 
 CREATE INDEX idx_services_slug ON services(slug);
@@ -324,12 +334,22 @@ INSERT INTO services (id, slug, name, short_description, description, price_from
     'Notre pharmacie propose les traitements prescrits par nos vétérinaires, les antiparasitaires externes et internes, ainsi qu''une sélection d''aliments et d''accessoires adaptés à chaque animal. Notre équipe vous conseille selon l''âge, le poids et l''état de santé de votre compagnon.',
     5000, NULL, 'services/pharmacie.webp', 1, 7);
 
--- Variantes de prix pour le toilettage (service_id = 3)
+-- Variantes de prix pour le toilettage (service_id = 3) : pas d'article physique,
+-- stock_quantity reste NULL (valeur par défaut, omise ci-dessous).
 INSERT INTO service_options (service_id, label, price, sort_order) VALUES
 (3, 'Chat', 20000, 1),
 (3, 'Petit chien (moins de 10 kg)', 25000, 2),
 (3, 'Chien moyen (10 à 25 kg)', 32000, 3),
 (3, 'Grand chien (plus de 25 kg)', 40000, 4);
+
+-- Articles de la pharmacie (service_id = 7, service "Pharmacie et alimentation") :
+-- quelques quantités volontairement basses pour illustrer l'alerte de stock bas.
+INSERT INTO service_options (service_id, label, price, sort_order, stock_quantity) VALUES
+(7, 'Antiparasitaire externe chien/chat', 15000, 1, 18),
+(7, 'Antiparasitaire interne (vermifuge)', 8000, 2, 3),
+(7, 'Croquettes chien 10 kg', 45000, 3, 25),
+(7, 'Croquettes chat 3 kg', 18000, 4, 4),
+(7, 'Collier anti-puces', 12000, 5, 9);
 
 -- >>> 03_service_categories.sql
 INSERT INTO service_categories (id, slug, name, sort_order) VALUES

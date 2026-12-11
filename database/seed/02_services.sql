@@ -36,9 +36,19 @@ INSERT INTO services (id, slug, name, short_description, description, price_from
     'Notre pharmacie propose les traitements prescrits par nos vétérinaires, les antiparasitaires externes et internes, ainsi qu''une sélection d''aliments et d''accessoires adaptés à chaque animal. Notre équipe vous conseille selon l''âge, le poids et l''état de santé de votre compagnon.',
     5000, NULL, 'services/pharmacie.webp', 1, 7);
 
--- Variantes de prix pour le toilettage (service_id = 3)
+-- Variantes de prix pour le toilettage (service_id = 3) : pas d'article physique,
+-- stock_quantity reste NULL (valeur par défaut, omise ci-dessous).
 INSERT INTO service_options (service_id, label, price, sort_order) VALUES
 (3, 'Chat', 20000, 1),
 (3, 'Petit chien (moins de 10 kg)', 25000, 2),
 (3, 'Chien moyen (10 à 25 kg)', 32000, 3),
 (3, 'Grand chien (plus de 25 kg)', 40000, 4);
+
+-- Articles de la pharmacie (service_id = 7, service "Pharmacie et alimentation") :
+-- quelques quantités volontairement basses pour illustrer l'alerte de stock bas.
+INSERT INTO service_options (service_id, label, price, sort_order, stock_quantity) VALUES
+(7, 'Antiparasitaire externe chien/chat', 15000, 1, 18),
+(7, 'Antiparasitaire interne (vermifuge)', 8000, 2, 3),
+(7, 'Croquettes chien 10 kg', 45000, 3, 25),
+(7, 'Croquettes chat 3 kg', 18000, 4, 4),
+(7, 'Collier anti-puces', 12000, 5, 9);

@@ -26,6 +26,7 @@ $sortQuery = static function (string $key) use ($filterQuery, $tri, $ordre): str
         <select id="order-status" name="statut">
             <option value="">Tous les statuts</option>
             <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Tous sauf annulés</option>
+            <option value="retard" <?= $status === 'retard' ? 'selected' : '' ?>>En retard</option>
             <?php foreach (['draft' => 'En attente', 'validated' => 'Confirmé', 'delivered' => 'Terminé', 'cancelled' => 'Annulé'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>

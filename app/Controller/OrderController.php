@@ -50,7 +50,7 @@ class OrderController
         $search = mb_substr($rawSearch, 0, 100);
         $rawStatus = $this->queryString($query, 'statut');
         $status = $rawStatus;
-        if (!in_array($status, ['active', 'draft', 'validated', 'delivered', 'cancelled'], true)) {
+        if (!in_array($status, ['active', 'draft', 'validated', 'delivered', 'cancelled', 'retard'], true)) {
             $status = '';
             if ($rawStatus !== '') {
                 $errors['statut'] = 'Statut de filtre invalide.';
@@ -106,6 +106,11 @@ class OrderController
         }
         if ($status === 'active') {
             $where[] = "a.status <> 'cancelled'";
+        } elseif ($status === 'retard') {
+            // Rendez-vous passé dont le statut n'est ni "delivered" ni "cancelled"
+            // (voir DashboardController, même critère pour l'alerte "commandes en retard").
+            $where[] = "a.starts_at < ? AND a.status NOT IN ('delivered', 'cancelled')";
+            $params[] = date('Y-m-d H:i:s');
         } elseif ($status !== '') {
             $where[] = 'a.status = ?';
             $params[] = $status;

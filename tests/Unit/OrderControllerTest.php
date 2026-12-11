@@ -242,6 +242,28 @@ class OrderControllerTest extends TestCase
         $this->assertSame('two@example.mg', $log->getData()['actor_email']);
     }
 
+    public function testStatusFilterRetardOnlyKeepsPastAppointmentsNotDeliveredOrCancelled(): void
+    {
+        // Rendez-vous passé, toujours "validated" : en retard.
+        $this->insertOrder(20, 1, 1, 'validated', 'Consultation', 20000);
+        $this->db->update('order_appointments', ['starts_at' => '2000-01-01 10:00:00'], 'order_id = ?', [20]);
+        // Rendez-vous passé mais "delivered" : jamais en retard.
+        $this->insertOrder(21, 1, 1, 'delivered', 'Consultation', 20000);
+        $this->db->update('order_appointments', ['starts_at' => '2000-01-01 10:00:00'], 'order_id = ?', [21]);
+        // Rendez-vous passé mais "cancelled" : jamais en retard.
+        $this->insertOrder(22, 1, 1, 'cancelled', 'Consultation', 20000);
+        $this->db->update('order_appointments', ['starts_at' => '2000-01-01 10:00:00'], 'order_id = ?', [22]);
+
+        $app = $this->app(['statut' => 'retard']);
+        $app->expects($this->once())->method('render')->with(
+            'orders/index',
+            $this->callback(static fn (array $data): bool => count($data['orders']) === 1
+                && $data['orders'][0]['id'] === 20)
+        );
+
+        (new OrderController($app, $this->auth(['id' => 1, 'email' => 'one@example.mg', 'role' => 'manager']), $this->db))->index();
+    }
+
     public function testListIsPaginatedAcrossOneHundredThousandAppointments(): void
     {
         $this->db->exec(

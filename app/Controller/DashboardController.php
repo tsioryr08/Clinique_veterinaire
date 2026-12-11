@@ -9,7 +9,18 @@ use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
 
-/** Manager dashboard for appointment volume and collected revenue. */
+/**
+ * Manager dashboard for appointment volume and collected revenue.
+ *
+ * Alertes : calculées entièrement en SQL (COUNT), jamais en récupérant toutes
+ * les lignes pour les compter en PHP.
+ * - Stock bas : voir ServiceAdminController::LOW_STOCK_THRESHOLD /
+ *   PHARMACY_SERVICE_SLUG, réutilisés ici pour ne pas dupliquer la règle.
+ * - Commandes en retard : rendez-vous dont la date de début est déjà passée
+ *   et dont le statut n'est ni "delivered" ni "cancelled" (un rendez-vous
+ *   "draft" ou "validated" qui n'a pas été traité à temps). Même critère que
+ *   le filtre "retard" de OrderController::index().
+ */
 class DashboardController
 {
     private Engine $app;
@@ -59,6 +70,23 @@ class DashboardController
         }
         $endExclusive = $exclusiveTo->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
         $startInclusive = $from . ' 00:00:00';
+
+        $lowStockCount = (int) $this->db->fetchField(
+            "SELECT COUNT(*)
+             FROM service_options so
+             JOIN services s ON s.id = so.service_id
+             WHERE s.slug = ? AND s.deleted_at IS NULL
+               AND so.stock_quantity IS NOT NULL AND so.stock_quantity <= ?",
+            [ServiceAdminController::PHARMACY_SERVICE_SLUG, ServiceAdminController::LOW_STOCK_THRESHOLD]
+        );
+        $lateOrdersCount = (int) $this->db->fetchField(
+            "SELECT COUNT(*)
+             FROM orders o
+             JOIN order_appointments a ON a.order_id = o.id
+             WHERE o.deleted_at IS NULL AND a.starts_at < ?
+               AND a.status NOT IN ('delivered', 'cancelled')",
+            [date('Y-m-d H:i:s')]
+        );
 
         $todayCount = (int) $this->db->fetchField(
             "SELECT COUNT(DISTINCT o.id)
@@ -163,6 +191,8 @@ class DashboardController
             'periodFrom' => $from,
             'periodTo' => $to,
             'errors' => $errors,
+            'lowStockCount' => $lowStockCount,
+            'lateOrdersCount' => $lateOrdersCount,
             'todayCount' => $todayCount,
             'pendingCount' => (int) ($summaryData['pending_count'] ?? 0),
             'revenue' => (int) ($summaryData['revenue'] ?? 0),

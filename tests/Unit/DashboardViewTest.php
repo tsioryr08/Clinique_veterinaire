@@ -20,6 +20,8 @@ class DashboardViewTest extends TestCase
         $todayCount = 2;
         $revenue = 60000;
         $pendingCount = 1;
+        $lowStockCount = 0;
+        $lateOrdersCount = 0;
         $chartArea = ['left' => 105, 'right' => 900, 'top' => 28, 'bottom' => 300];
         $chartYTicks = [
             ['value' => 0, 'y' => 300],
@@ -51,5 +53,39 @@ class DashboardViewTest extends TestCase
         $this->assertStringContainsString('50 000 MGA', $html);
         $this->assertStringContainsString('<polyline points="105,200 900,50"', $html);
         $this->assertStringContainsString('class="chart-dot"', $html);
+        $this->assertStringContainsString('Aucune alerte', $html);
+    }
+
+    public function testAlertsRenderWithTextIconAndLinkWhenCountsArePositive(): void
+    {
+        $title = 'Tableau de bord';
+        $base_url = '/';
+        $from = '2026-12-09';
+        $to = '2026-12-11';
+        $periodFrom = $from;
+        $periodTo = $to;
+        $errors = [];
+        $todayCount = 0;
+        $revenue = 0;
+        $pendingCount = 0;
+        $lowStockCount = 2;
+        $lateOrdersCount = 3;
+        $chartArea = ['left' => 105, 'right' => 900, 'top' => 28, 'bottom' => 300];
+        $chartYTicks = [];
+        $chartXTicks = [];
+        $chartPoints = [];
+        $chartPolyline = '';
+
+        ob_start();
+        require __DIR__ . '/../../app/views/dashboard/index.php';
+        $html = ob_get_clean();
+
+        $this->assertIsString($html);
+        $this->assertStringContainsString('<svg', $html);
+        $this->assertStringContainsString('2 articles de la pharmacie en stock bas', $html);
+        $this->assertStringContainsString('href="/gestion/pharmacie?filtre=bas"', $html);
+        $this->assertStringContainsString('3 rendez-vous en retard', $html);
+        $this->assertStringContainsString('href="/commandes?statut=retard"', $html);
+        $this->assertStringNotContainsString('Aucune alerte', $html);
     }
 }

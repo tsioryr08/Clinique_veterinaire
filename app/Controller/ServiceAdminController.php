@@ -11,6 +11,26 @@ use flight\Engine;
 /** Gestion du catalogue de services par le Gestionnaire / Administrateur. */
 class ServiceAdminController
 {
+    /**
+     * Seuil de stock bas pour les articles de la pharmacie (voir
+     * DashboardController, qui utilise le même seuil pour son alerte).
+     * Choisi arbitrairement mais raisonnablement : une petite pharmacie de
+     * clinique vend de faibles volumes, 5 unités restantes laisse encore le
+     * temps de passer une commande de réapprovisionnement avant la rupture.
+     */
+    public const LOW_STOCK_THRESHOLD = 5;
+
+    /**
+     * Slug du seul service du catalogue où le stock a du sens : "Pharmacie et
+     * alimentation" regroupe les produits physiques (médicaments,
+     * antiparasitaires, croquettes, accessoires). Ce n'est pas une catégorie
+     * de service_categories (les 4 catégories existantes — Consultation et
+     * prévention, Soins et bien-être, Chirurgie, Services complémentaires —
+     * sont génériques et ce service est classé dans la dernière) : on cible
+     * donc directement ce service par son slug, le seul repère stable.
+     */
+    public const PHARMACY_SERVICE_SLUG = 'pharmacie-alimentation';
+
     private Engine $app;
     private Auth $auth;
     private SimplePdo $db;
@@ -139,6 +159,43 @@ class ServiceAdminController
         ], 'id = ?', [(int) $id]);
         $this->auth->flash('ok', 'Service retiré du catalogue sans supprimer son historique.');
         $this->app->redirect('/gestion/services');
+    }
+
+    /**
+     * Stock des articles de la pharmacie (service_options.stock_quantity).
+     * Uniquement le service "Pharmacie et alimentation" (voir
+     * PHARMACY_SERVICE_SLUG) : le reste du catalogue, ce sont des prestations
+     * (consultation, toilettage...), pas des produits physiques — aucune
+     * notion de stock ne s'y applique, par choix métier délibéré (clinique =
+     * prestations, pas vente en gros).
+     * ?filtre=bas n'affiche que les articles en stock bas (lien depuis
+     * l'alerte du tableau de bord).
+     */
+    public function pharmacyStock(): void
+    {
+        $onlyLow = $this->queryString($this->app->request()->query, 'filtre') === 'bas';
+
+        $where = 's.slug = ? AND s.deleted_at IS NULL AND so.stock_quantity IS NOT NULL';
+        $params = [self::PHARMACY_SERVICE_SLUG];
+        if ($onlyLow) {
+            $where .= ' AND so.stock_quantity <= ?';
+            $params[] = self::LOW_STOCK_THRESHOLD;
+        }
+
+        $rows = $this->db->fetchAll(
+            "SELECT so.id, so.label, so.stock_quantity, s.name AS service_name
+             FROM service_options so
+             JOIN services s ON s.id = so.service_id
+             WHERE {$where}
+             ORDER BY so.stock_quantity ASC, so.label ASC",
+            $params
+        );
+
+        $this->app->render('gestion/pharmacie/index', $this->auth->view([
+            'articles' => array_map(static fn ($row) => is_array($row) ? $row : $row->getData(), $rows),
+            'onlyLow' => $onlyLow,
+            'threshold' => self::LOW_STOCK_THRESHOLD,
+        ]));
     }
 
     public function categories(): void
@@ -387,5 +444,11 @@ class ServiceAdminController
     private function inputString(mixed $value): string
     {
         return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function queryString(object $query, string $key): string
+    {
+        $value = $query->{$key} ?? '';
+        return is_scalar($value) ? (string) $value : '';
     }
 }
