@@ -46,9 +46,11 @@ if (!empty($service['duration_minutes'])) {
         </table>
     <?php endif; ?>
 
-    <div class="cta-block">
-        <h2>Prendre rendez-vous pour ce service</h2>
-        <p class="muted">Réservation en ligne : connexion ou création de compte nécessaire.</p>
-        <a class="btn btn-accent" href="<?= e($base_url) ?>rdv?service=<?= rawurlencode($service['slug']) ?>">Prendre rendez-vous</a>
-    </div>
+    <?php if (!$user || $user['role'] !== 'admin'): ?>
+        <div class="cta-block">
+            <h2>Prendre rendez-vous pour ce service</h2>
+            <p class="muted">Réservation en ligne : connexion ou création de compte nécessaire.</p>
+            <a class="btn btn-accent" href="<?= e($base_url) ?>rdv?service=<?= rawurlencode($service['slug']) ?>">Prendre rendez-vous</a>
+        </div>
+    <?php endif; ?>
 </div>

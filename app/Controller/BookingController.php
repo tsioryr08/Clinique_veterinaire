@@ -33,6 +33,11 @@ class BookingController
     public function start(): void
     {
         $user = $this->auth->user();
+        if ($user !== null && $user['role'] === 'admin') {
+            $this->auth->flash('err', 'La réservation en ligne est réservée aux comptes clients.');
+            $this->app->redirect('/');
+            return;
+        }
         if ($user === null) {
             $slug = $this->scalarString($this->app->request()->query->service ?? '');
             $service = $slug !== '' ? ServiceController::findActiveBySlug($this->db, $slug) : null;
@@ -67,6 +72,11 @@ class BookingController
     public function submit(): void
     {
         $user = $this->auth->user();
+        if ($user !== null && $user['role'] === 'admin') {
+            $this->auth->flash('err', 'La réservation en ligne est réservée aux comptes clients.');
+            $this->app->redirect('/');
+            return;
+        }
         if ($user === null) {
             $this->app->redirect('/login?redirect=' . rawurlencode('/rdv'));
             return;

@@ -56,6 +56,41 @@ class BookingControllerTest extends TestCase
         }
     }
 
+    public function testAdminCannotStartBooking(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['redirect', 'render'])->getMock();
+        $app->expects($this->once())->method('redirect')->with('/');
+        $app->expects($this->never())->method('render');
+
+        $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
+            ->onlyMethods(['user', 'flash'])->getMock();
+        $auth->method('user')->willReturn(['id' => 1, 'email' => 'admin@example.mg', 'role' => 'admin']);
+        $auth->expects($this->once())->method('flash')
+            ->with('err', 'La réservation en ligne est réservée aux comptes clients.');
+
+        $controller = new BookingController($app, $auth, $this->db, $this->createStub(Session::class));
+        $controller->start();
+    }
+
+    public function testAdminCannotSubmitBooking(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])->getMock();
+        $app->expects($this->once())->method('redirect')->with('/');
+        $app->expects($this->never())->method('request');
+
+        $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()
+            ->onlyMethods(['user', 'flash', 'validCsrf'])->getMock();
+        $auth->method('user')->willReturn(['id' => 1, 'email' => 'admin@example.mg', 'role' => 'admin']);
+        $auth->expects($this->once())->method('flash')
+            ->with('err', 'La réservation en ligne est réservée aux comptes clients.');
+        $auth->expects($this->never())->method('validCsrf');
+
+        $controller = new BookingController($app, $auth, $this->db, $this->createStub(Session::class));
+        $controller->submit();
+    }
+
     public function testFourStepFlowStoresServerCalculatedPriceAndCreatesDraftAppointment(): void
     {
         $request = new Request();
