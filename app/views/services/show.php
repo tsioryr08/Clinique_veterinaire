@@ -34,6 +34,7 @@ if (!empty($service['duration_minutes'])) {
 
     <?php if (!empty($options)): ?>
         <h2>Tarifs détaillés</h2>
+        <div class="table-wrap">
         <table class="options-table">
             <tbody>
                 <?php foreach ($options as $opt): ?>
@@ -44,6 +45,7 @@ if (!empty($service['duration_minutes'])) {
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
 
     <?php if (!$user || $user['role'] !== 'admin'): ?>
