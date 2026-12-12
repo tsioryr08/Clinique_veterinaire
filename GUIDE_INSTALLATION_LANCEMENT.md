@@ -83,9 +83,11 @@ Ces comptes ont déjà l'adresse e-mail vérifiée, pour tester directement les 
 
 **En tant que client (`hanta@example.mg`) :**
 - Connexion, puis `/profil` (modifier ses informations, changer son mot de passe)
+- `/profil/preferences` : langue de l'interface (fr/en — change la navigation et le pied de page) et préférence de notifications
+- `/verifier-email` : statut de vérification, renvoi d'un lien (compte déjà vérifié au départ ; le lien est affiché directement à l'écran, limitation de démonstration sans envoi d'e-mail réel)
 - `/animaux` : voir ses animaux, en ajouter un avec des photos (facultatif)
 - `/historique` : historique des événements de ses animaux, avec filtres
-- `/commandes` : ses rendez-vous/commandes
+- `/commandes` : ses rendez-vous/commandes, avec l'historique des changements de statut sur le détail d'un rendez-vous
 
 **En tant que Gestionnaire (`gestion@clinique.mg`) :**
 - `/clients` : liste, recherche, tri, pagination, détail d'un client
@@ -93,17 +95,25 @@ Ces comptes ont déjà l'adresse e-mail vérifiée, pour tester directement les 
 - Création d'un client sans animaux, puis suppression → acceptée
 - `/commandes` : changer le statut d'une commande (validée, livrée, annulée)
 - `/gestion/services` et `/gestion/categories` : gestion du catalogue
-- `/tableau-de-bord` : indicateurs (rendez-vous du jour, chiffre d'affaires, demandes en attente), avec choix de période
+- `/gestion/pharmacie` : suivi du stock des produits, alerte "stock bas" sous le seuil défini
+- `/tableau-de-bord` : indicateurs (rendez-vous du jour, chiffre d'affaires, demandes en attente), avec choix de période, et alertes (stock bas pharmacie, commandes en retard) visibles en haut de page
 
 **En tant qu'Administrateur (`admin@clinique.mg`) :**
 - `/admin/comptes` : liste des comptes (rôle, date de création)
+- `/admin/journal` : journal des actions sensibles (suppressions, restaurations, changements de rôle/statut...)
+- `/admin/corbeille` : éléments supprimés (clients, animaux, commandes), restauration ou suppression définitive — chaque action est journalisée dans `/admin/journal`
 - Tout ce que peut faire le Gestionnaire
 
 **Sécurité à tester :**
 - 5 mots de passe erronés sur un compte → blocage temporaire (message clair, même avec le bon mot de passe ensuite)
 - Rester inactif plusieurs minutes puis recharger une page protégée → déconnexion automatique avec message
 - Accéder à `/clients` sans être Gestionnaire/Administrateur → page d'erreur d'accès refusé habillée
+- Accéder à `/admin/comptes` en étant Gestionnaire (pas Administrateur) → page d'erreur d'accès refusé habillée
 - Accéder à une page inexistante → page 404 habillée
+
+**Robustesse / expérience utilisateur :**
+- Couper la connexion réseau (ou le mode avion) sur une page ouverte → bandeau "Connexion perdue" ; la rétablir → bandeau "Connexion rétablie" qui disparaît après quelques secondes
+- Commencer à remplir un formulaire long (ex. création d'un animal), recharger la page avant d'envoyer → le contenu saisi est restauré depuis le brouillon local du navigateur
 
 ---
 
