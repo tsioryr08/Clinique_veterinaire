@@ -18,7 +18,7 @@ $returnPath = $service !== null
     <?php else: ?>
         <p>Pour réserver, connectez-vous ou créez votre compte. Cela nous permet de suivre vos animaux et vos rendez-vous.</p>
         <p>
-            <a class="btn" href="<?= e($base_url) ?>login?redirect=<?= urlencode($returnPath) ?>">Se connecter</a>
+            <a class="btn" href="<?= e($base_url) ?>login">Se connecter</a>
             &nbsp;
             <a class="btn" href="<?= e($base_url) ?>register">Créer un compte</a>
         </p>

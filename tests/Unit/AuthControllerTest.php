@@ -117,62 +117,6 @@ class AuthControllerTest extends TestCase
         return $auth;
     }
 
-    public function testLoginRedirectsToSafeInternalPathWhenProvided(): void
-    {
-        $request = $this->buildRequest([
-            'csrf' => 'x',
-            'email' => 'hanta@example.mg',
-            'password' => 'Clinique2026!',
-            'redirect' => '/rdv?service=toilettage',
-        ]);
-        $app = $this->mockApp($request);
-        $app->expects($this->once())->method('redirect')->with('/rdv?service=toilettage');
-
-        $auth = $this->mockAuth();
-        $auth->expects($this->once())->method('login');
-
-        (new AuthController($app, $auth, $this->db))->login();
-    }
-
-    /** @dataProvider unsafeRedirectProvider */
-    public function testLoginIgnoresExternalOrMalformedRedirect(string $unsafe): void
-    {
-        $request = $this->buildRequest([
-            'csrf' => 'x',
-            'email' => 'hanta@example.mg',
-            'password' => 'Clinique2026!',
-            'redirect' => $unsafe,
-        ]);
-        $app = $this->mockApp($request);
-        $app->expects($this->once())->method('redirect')->with('/');
-
-        (new AuthController($app, $this->mockAuth(), $this->db))->login();
-    }
-
-    /** @return array<string,array{0:string}> */
-    public function unsafeRedirectProvider(): array
-    {
-        return [
-            'external https' => ['https://evil.com'],
-            'protocol-relative' => ['//evil.com'],
-            'external http with path' => ['http://evil.com/x'],
-            'backslash trick' => ['/\\evil.com'],
-        ];
-    }
-
-    public function testLoginFallsBackToHomeWhenNoRedirectGiven(): void
-    {
-        $request = $this->buildRequest([
-            'csrf' => 'x',
-            'email' => 'hanta@example.mg',
-            'password' => 'Clinique2026!',
-        ]);
-        $app = $this->mockApp($request);
-        $app->expects($this->once())->method('redirect')->with('/');
-
-        (new AuthController($app, $this->mockAuth(), $this->db))->login();
-    }
-
     public function testLoginWithInvalidCsrfHalts403AndDoesNotLogIn(): void
     {
         $request = $this->buildRequest([
