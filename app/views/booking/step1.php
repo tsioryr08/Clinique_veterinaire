@@ -5,7 +5,7 @@
     <h1>Quels soins souhaitez-vous réserver ?</h1>
     <p class="muted">Les services sans durée de rendez-vous doivent être réservés directement auprès de la clinique.</p>
     <?php if (isset($errors['services'])): ?><p class="flash err"><?= e($errors['services']) ?></p><?php endif; ?>
-    <form method="post" action="<?= e($base_url) ?>rdv">
+    <form method="post" action="<?= e($base_url) ?>rdv" data-autosave="rdv-services">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="step" value="1">
         <?php if (empty($services)): ?>

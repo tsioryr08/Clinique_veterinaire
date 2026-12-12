@@ -8,7 +8,7 @@
 
 <div class="card" style="max-width:520px">
     <h1>Nouveau client</h1>
-    <form method="post" action="<?= e($base_url) ?>clients">
+    <form method="post" action="<?= e($base_url) ?>clients" data-autosave="client">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <label>Prénom <input name="first_name" value="<?= e($old['first_name'] ?? '') ?>"></label>
         <?php if (isset($errors['first_name'])): ?><span class="err"><?= e($errors['first_name']) ?></span><?php endif; ?>

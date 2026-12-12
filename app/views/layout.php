@@ -19,6 +19,12 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
 </head>
 <body>
     <a class="skip-link" href="#main-content">Aller au contenu</a>
+
+    <div id="connectivity-banner" class="connectivity-banner" role="status" aria-live="polite" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17.1a1.5 1.5 0 0 0 1.3 2.25h16.2a1.5 1.5 0 0 0 1.3-2.25L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg>
+        <span id="connectivity-banner-text"></span>
+    </div>
+
     <header class="site-header">
         <div class="container bar">
             <a class="brand" href="<?= e($base_url) ?>"><?= e($clinic_name) ?></a>
