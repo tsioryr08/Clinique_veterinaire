@@ -67,7 +67,9 @@ class TrashController
 
     public function restoreCustomer(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $customerId = (int) $id;
         $before = $this->db->fetchRow('SELECT first_name, last_name FROM customers WHERE id = ?', [$customerId]);
         $n = $this->db->update('customers', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$customerId]);
@@ -85,7 +87,9 @@ class TrashController
 
     public function deleteCustomerForever(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $customerId = (int) $id;
         $before = $this->db->fetchRow(
             'SELECT first_name, last_name FROM customers WHERE id = ? AND deleted_at IS NOT NULL',
@@ -112,7 +116,9 @@ class TrashController
 
     public function restoreAnimal(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $animalId = (int) $id;
         $before = $this->db->fetchRow('SELECT name FROM animals WHERE id = ?', [$animalId]);
         $n = $this->db->update('animals', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$animalId]);
@@ -125,7 +131,9 @@ class TrashController
 
     public function deleteAnimalForever(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $animalId = (int) $id;
         $before = $this->db->fetchRow('SELECT name FROM animals WHERE id = ? AND deleted_at IS NOT NULL', [$animalId]);
         if ($before === null) {
@@ -153,7 +161,9 @@ class TrashController
 
     public function restoreOrder(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $orderId = (int) $id;
         $before = $this->orderLabel($orderId);
         $n = $this->db->update('orders', ['deleted_at' => null], 'id = ? AND deleted_at IS NOT NULL', [$orderId]);
@@ -171,7 +181,9 @@ class TrashController
      */
     public function deleteOrderForever(string $id): void
     {
-        $this->checkCsrf();
+        if (!$this->checkCsrf()) {
+            return;
+        }
         $orderId = (int) $id;
         $exists = $this->db->fetchRow('SELECT id FROM orders WHERE id = ? AND deleted_at IS NOT NULL', [$orderId]);
         if ($exists === null) {
@@ -228,12 +240,20 @@ class TrashController
         );
     }
 
-    private function checkCsrf(): void
+    /**
+     * @return bool false si le jeton est invalide — un 403 a déjà été envoyé
+     * (voir halt() dans services.php) ; l'appelant doit alors `return;`
+     * immédiatement (indispensable pour les tests, où halt() est mocké et ne
+     * stoppe pas vraiment l'exécution comme en production).
+     */
+    private function checkCsrf(): bool
     {
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return false;
         }
+        return true;
     }
 
     /** Animaux ou commandes référençant ce client, supprimés ou non. */

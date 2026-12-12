@@ -289,5 +289,12 @@ class TrashControllerTest extends TestCase
         $auth->method('validCsrf')->willReturn(false);
 
         (new TrashController($app, $auth, $this->db))->deleteCustomerForever('1');
+
+        // halt() est mocké ici (pas de vrai exit()) : seul un `return;` après
+        // l'appel empêche la suite de s'exécuter. Sans lui, ce test passerait
+        // quand même (halt() est bien appelé) alors que la ligne serait
+        // supprimée en base malgré le jeton invalide — c'est cette
+        // suppression effective qu'on vérifie ici, pas seulement l'appel à halt().
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM customers WHERE id = 1'));
     }
 }

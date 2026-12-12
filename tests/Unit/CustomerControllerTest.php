@@ -215,6 +215,39 @@ class CustomerControllerTest extends TestCase
         $this->assertNull($log->getData()['actor_user_id']);
     }
 
+    public function testDeleteWithInvalidCsrfHalts403AndDoesNotSoftDeleteCustomer(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'mauvais']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('halt')->with(403, $this->anything());
+
+        // mockAuth() ne configure pas validCsrf() ici : un mock non configuré
+        // renvoie null (donc refusé) — exactement le cas d'un jeton invalide.
+        (new CustomerController($app, $this->mockAuth(), $this->db))->delete('3');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM customers WHERE id = 3');
+        $this->assertNotNull($row);
+        $this->assertNull($row->getData()['deleted_at']);
+    }
+
+    public function testDeleteOfUnknownCustomerHalts404AndDoesNotLog(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'x']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('halt')->with(404, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $auth = $this->mockAuth();
+        $auth->method('validCsrf')->willReturn(true);
+
+        (new CustomerController($app, $auth, $this->db))->delete('999999');
+
+        $log = $this->db->fetchRow("SELECT * FROM audit_log WHERE action = 'customer.soft_deleted' AND target_id = 999999");
+        $this->assertNull($log);
+    }
+
     public function testDeleteIgnoresDeletedAnimalsAndDeletedOrders(): void
     {
         // Animal et commande existent mais déjà supprimés logiquement : ne doivent pas bloquer.

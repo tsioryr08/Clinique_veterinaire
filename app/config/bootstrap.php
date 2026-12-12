@@ -55,6 +55,10 @@ if (function_exists('mb_internal_encoding') === true) {
 }
 
 error_reporting(E_ALL);
+// En production, jamais de warning/notice brut affiché dans la page : seules
+// les exceptions non catchées passent par le handler dédié (voir services.php).
+// En debug, Tracy prend le relais et a besoin de display_errors actif.
+ini_set('display_errors', $config->isDebug() ? '1' : '0');
 
 // Flight core settings from merged Config
 $app->set('flight.base_url', $config->baseUrl());

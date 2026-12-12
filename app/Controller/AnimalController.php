@@ -154,6 +154,7 @@ class AnimalController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $manager = $this->isManager();
         if ($manager) {
@@ -230,6 +231,7 @@ class AnimalController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
 
         $manager = $this->isManager();
@@ -404,6 +406,7 @@ class AnimalController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
 
         $sql = 'SELECT p.id, p.filename, p.animal_id
@@ -465,6 +468,7 @@ class AnimalController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $this->db->update('animals', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [(int) $animal['id']]);
         $actor = $this->auth->user();

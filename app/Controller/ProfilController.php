@@ -44,6 +44,7 @@ class ProfilController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $user = $this->auth->user();
         $uid = (int) ($user['id'] ?? 0);
@@ -81,6 +82,7 @@ class ProfilController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $user = $this->auth->user();
         $uid = (int) ($user['id'] ?? 0);
@@ -127,6 +129,7 @@ class ProfilController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $user = $this->auth->user();
         $uid = (int) ($user['id'] ?? 0);
@@ -202,6 +205,7 @@ class ProfilController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $uid = (int) ($this->auth->user()['id'] ?? 0);
 

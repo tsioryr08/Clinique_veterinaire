@@ -87,17 +87,17 @@ class ProfilControllerTest extends TestCase
     {
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'redirect', 'request'])
+            ->addMethods(['render', 'redirect', 'request', 'halt'])
             ->getMock();
         $app->method('request')->willReturn($request);
         return $app;
     }
 
     /** @return Auth&\PHPUnit\Framework\MockObject\MockObject */
-    private function mockAuth()
+    private function mockAuth(bool $validCsrf = true)
     {
         $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()->getMock();
-        $auth->method('validCsrf')->willReturn(true);
+        $auth->method('validCsrf')->willReturn($validCsrf);
         $auth->method('view')->willReturnCallback(static fn (array $data) => $data);
         $auth->method('user')->willReturn(['id' => 1, 'email' => 'hanta@example.mg', 'role' => 'user']);
         return $auth;
@@ -116,6 +116,21 @@ class ProfilControllerTest extends TestCase
         $auth->expects($this->never())->method('login');
 
         (new ProfilController($app, $auth, $this->db))->updatePassword();
+
+        $row = $this->db->fetchRow('SELECT password_hash FROM users WHERE id = 1');
+        $this->assertNotNull($row);
+        $this->assertTrue(password_verify(self::OLD_PASSWORD, (string) $row->getData()['password_hash']));
+    }
+
+    public function testUpdatePasswordWithInvalidCsrfHalts403AndDoesNotChangeHash(): void
+    {
+        $app = $this->mockApp($this->buildRequest([
+            'csrf' => 'mauvais', 'current_password' => self::OLD_PASSWORD, 'new_password' => 'NouveauMdp1', 'new_password_confirm' => 'NouveauMdp1',
+        ]));
+        $app->expects($this->once())->method('halt')->with(403, $this->anything());
+        $app->expects($this->never())->method('render');
+
+        (new ProfilController($app, $this->mockAuth(false), $this->db))->updatePassword();
 
         $row = $this->db->fetchRow('SELECT password_hash FROM users WHERE id = 1');
         $this->assertNotNull($row);

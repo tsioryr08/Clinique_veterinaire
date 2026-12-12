@@ -108,6 +108,7 @@ class CustomerController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $f = [
             'first_name' => trim((string) ($d->first_name ?? '')),
@@ -185,6 +186,7 @@ class CustomerController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $customerId = (int) $id;
         // Revérifié côté serveur même si la vue masque déjà le bouton : jamais de confiance dans le client.
@@ -198,6 +200,7 @@ class CustomerController
         $n = $this->db->update('customers', ['deleted_at' => date('c')], 'id = ? AND deleted_at IS NULL', [$customerId]);
         if ($n === 0) {
             $this->app->halt(404, 'Client introuvable.');
+            return;
         }
         $actor = $this->auth->user();
         AuditLog::record(
