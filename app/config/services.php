@@ -46,7 +46,13 @@ if ($config->isDebug()) {
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
+// Uniquement en debug : TracyExtensionLoader force flight.handle_errors à
+// false ("pour être sûr que Tracy gère les erreurs"), ce qui empêche le map
+// 'error' ci-dessous (page 500 de marque + journalisation, voir plus bas) de
+// jamais s'exécuter en production — ici on veut l'inverse en production :
+// Tracy reste actif pour journaliser (Debugger::enable() ci-dessus), mais
+// c'est notre page d'erreur, pas sa barre de débogage, que voit l'utilisateur.
+if ($config->isDebug() && Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
     new TracyExtensionLoader($app);
 }
 
@@ -111,6 +117,51 @@ $app->map('halt', function (int $code = 200, string $message = '', bool $actuall
     if ($actuallyExit === true) {
         exit(); // @codeCoverageIgnore
     }
+});
+
+// ---------------------------------------------------------------------------
+// Erreur 500 : jamais de page blanche ni de trace technique pour
+// l'utilisateur (ex. SQLite verrouillée, fichier inaccessible, toute
+// PDOException qui remonte jusqu'ici). Flight appelle déjà son propre
+// handler sur toute exception non rattrapée pendant le dispatch d'une route
+// (voir flight.handle_errors dans bootstrap.php) ; on remplace son rendu par
+// défaut (juste "500 Internal Server Error") par la même page de marque que
+// les erreurs 403/404, et on journalise systématiquement le détail réel
+// (message + trace) côté serveur via error_log — jamais envoyé au client.
+// Une erreur pendant services.php lui-même (avant $app->start(), ex. échec
+// d'ouverture de la connexion SQLite au démarrage) est déjà prise en charge
+// par Tracy (Debugger::enable() ci-dessus), qui affiche aussi un message
+// générique en mode production et journalise dans app/log/.
+// ---------------------------------------------------------------------------
+$app->map('error', function (\Throwable $e) use ($app, $viewRenderer, $session, $config, $db) {
+    error_log('[ERREUR SERVEUR] ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+
+    if ($app->response()->getHeader('Cache-Control') === null) {
+        $app->response()->cache(0);
+    }
+    // Rendu "riche" (layout + styles) best-effort seulement : si l'incident est
+    // justement la base de données (ce que ce handler sert à couvrir),
+    // Auth::view() lirait elle-même user_preferences et échouerait à son tour.
+    // On ne laisse jamais une deuxième exception non rattrapée remonter ici :
+    // repli sur un HTML minimal, écrit à la main, sans aucune dépendance.
+    $html = null;
+    if ($db !== null) {
+        try {
+            $auth = new Auth($session, $config, $app, $db);
+            $html = $viewRenderer->render('errors/500', $auth->view([]));
+        } catch (\Throwable $renderFailure) {
+            error_log('[ERREUR SERVEUR] échec du rendu de la page 500 : ' . $renderFailure->getMessage());
+        }
+    }
+    if ($html === null) {
+        $html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">'
+            . '<title>Erreur</title></head><body>'
+            . '<h1>Une erreur est survenue</h1>'
+            . '<p>Veuillez réessayer dans quelques instants.</p>'
+            . '</body></html>';
+    }
+    $app->response()->clearBody()->status(500);
+    $app->response()->write($html)->send();
 });
 
 $app->map('notFound', function () use ($app) {

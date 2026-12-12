@@ -36,7 +36,7 @@ $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
         <?php endif; ?>
     <?php endif; ?>
 
-    <form method="post" action="<?= $action ?>" enctype="multipart/form-data">
+    <form method="post" action="<?= $action ?>" enctype="multipart/form-data" data-autosave="animal">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
 
         <?php if ($manager): ?>

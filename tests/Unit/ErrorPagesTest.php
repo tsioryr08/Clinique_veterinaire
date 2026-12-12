@@ -66,4 +66,39 @@ class ErrorPagesTest extends TestCase
             substr_count($withDetail, 'class="muted"')
         );
     }
+
+    /**
+     * Page 500 (perte de connexion base de données, voir app/config/services.php,
+     * le map 'error') : même mise en page, message générique, lien d'accueil.
+     */
+    public function test500PageUsesSiteLayoutAndShowsGenericMessage(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $html = $view->render('errors/500', [
+            'user' => null, 'csrf' => 'test-csrf', 'flash' => null,
+            'clinic_name' => 'Clinique vétérinaire', 'base_url' => '/', 'csp_nonce' => 'test-nonce',
+        ]);
+        $this->assertStringContainsString('<html', $html);
+        $this->assertStringContainsString('site-header', $html);
+        $this->assertStringContainsString('Une erreur est survenue', $html);
+        $this->assertStringContainsString('href="/"', $html);
+    }
+
+    /**
+     * Contrairement aux pages 403/404, la vue 500 ne reçoit (et n'affiche)
+     * JAMAIS le message technique réel de l'exception — même si, par erreur,
+     * un futur contrôleur le passait quand même dans $data. Seul error_log()
+     * (côté serveur) doit voir le détail réel, jamais la page HTML.
+     */
+    public function test500PageNeverLeaksTechnicalDetailEvenIfPassedByMistake(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $html = $view->render('errors/500', [
+            'user' => null, 'csrf' => 'test-csrf', 'flash' => null,
+            'clinic_name' => 'Clinique vétérinaire', 'base_url' => '/', 'csp_nonce' => 'test-nonce',
+            'detail' => 'SQLSTATE[HY000]: General error: 5 database is locked',
+        ]);
+        $this->assertStringNotContainsString('SQLSTATE', $html);
+        $this->assertStringNotContainsString('database is locked', $html);
+    }
 }

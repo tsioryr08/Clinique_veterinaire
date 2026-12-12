@@ -8,7 +8,7 @@
 
 <div class="card form-card">
     <h1><?= e($title) ?></h1>
-    <form method="post" action="<?= e($base_url) ?>gestion/services<?= $editing ? '/' . (int) $service['id'] . '/modifier' : '' ?>">
+    <form method="post" action="<?= e($base_url) ?>gestion/services<?= $editing ? '/' . (int) $service['id'] . '/modifier' : '' ?>" data-autosave="service">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <label for="slug">Identifiant URL</label>
         <input id="slug" name="slug" value="<?= e($service['slug'] ?? '') ?>" required maxlength="120">
