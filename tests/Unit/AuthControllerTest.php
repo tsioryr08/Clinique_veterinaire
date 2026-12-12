@@ -102,17 +102,17 @@ class AuthControllerTest extends TestCase
     {
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'redirect', 'request'])
+            ->addMethods(['render', 'redirect', 'request', 'halt'])
             ->getMock();
         $app->method('request')->willReturn($request);
         return $app;
     }
 
     /** @return Auth&\PHPUnit\Framework\MockObject\MockObject */
-    private function mockAuth()
+    private function mockAuth(bool $validCsrf = true)
     {
         $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()->getMock();
-        $auth->method('validCsrf')->willReturn(true);
+        $auth->method('validCsrf')->willReturn($validCsrf);
         $auth->method('view')->willReturnCallback(static fn (array $data) => $data);
         return $auth;
     }
@@ -171,6 +171,23 @@ class AuthControllerTest extends TestCase
         $app->expects($this->once())->method('redirect')->with('/');
 
         (new AuthController($app, $this->mockAuth(), $this->db))->login();
+    }
+
+    public function testLoginWithInvalidCsrfHalts403AndDoesNotLogIn(): void
+    {
+        $request = $this->buildRequest([
+            'csrf' => 'mauvais',
+            'email' => 'hanta@example.mg',
+            'password' => 'Clinique2026!',
+        ]);
+        $app = $this->mockApp($request);
+        $app->expects($this->once())->method('halt')->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $auth = $this->mockAuth(false);
+        $auth->expects($this->never())->method('login');
+
+        (new AuthController($app, $auth, $this->db, $this->throttle()))->login();
     }
 
     private function throttle(): LoginThrottle

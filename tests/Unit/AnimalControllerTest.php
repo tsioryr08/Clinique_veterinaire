@@ -315,6 +315,22 @@ class AnimalControllerTest extends TestCase
         $this->assertSame('x@x.mg', $log->getData()['actor_email']);
     }
 
+    public function testDeleteWithInvalidCsrfHalts403AndDoesNotSoftDeleteAnimal(): void
+    {
+        $request = new Request();
+        $request->data = new Collection(['csrf' => 'mauvais']);
+        $app = $this->mockApp([], $request);
+        $app->expects($this->once())->method('halt')->with(403, $this->anything());
+
+        // mockAuth() ne configure pas validCsrf() ici : un mock non configuré
+        // renvoie null (donc refusé) — exactement le cas d'un jeton invalide.
+        (new AnimalController($app, $this->mockAuth(10, 'user'), $this->db))->delete('1');
+
+        $row = $this->db->fetchRow('SELECT deleted_at FROM animals WHERE id = 1');
+        $this->assertNotNull($row);
+        $this->assertNull($row->getData()['deleted_at']);
+    }
+
     public function testDeleteOfAnotherOwnersAnimalHalts404AndDoesNotDelete(): void
     {
         $request = new Request();

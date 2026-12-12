@@ -40,6 +40,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $email = substr(strtolower(trim((string) ($d->email ?? ''))), 0, 190);
         $password = (string) ($d->password ?? '');
@@ -102,6 +103,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $email = strtolower(trim((string) ($d->email ?? '')));
         $password = (string) ($d->password ?? '');
@@ -145,6 +147,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $this->auth->logout();
         $this->app->redirect('/login');
@@ -165,6 +168,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $email = strtolower(trim((string) ($d->email ?? '')));
 
@@ -206,6 +210,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $token = (string) ($d->token ?? '');
         $new = (string) ($d->new_password ?? '');
@@ -276,6 +281,7 @@ class AuthController
         $d = $this->app->request()->data;
         if (!$this->auth->validCsrf($d->csrf ?? null)) {
             $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
         }
         $user = $this->auth->user();
         $userId = (int) ($user['id'] ?? 0);
