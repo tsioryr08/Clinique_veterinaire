@@ -1,15 +1,15 @@
-<?php $title = 'Rendez-vous — Choisir un service'; ?>
+<?php $title = t('booking.step1_title'); ?>
 
 <div class="card booking-card">
-    <p class="step-indicator">Étape 1 sur 4 — Choisir les services</p>
-    <h1>Quels soins souhaitez-vous réserver ?</h1>
-    <p class="muted">Les services sans durée de rendez-vous doivent être réservés directement auprès de la clinique.</p>
+    <p class="step-indicator"><?= e(t('booking.step1_indicator')) ?></p>
+    <h1><?= e(t('booking.step1_heading')) ?></h1>
+    <p class="muted"><?= e(t('booking.step1_hint')) ?></p>
     <?php if (isset($errors['services'])): ?><p class="flash err"><?= e($errors['services']) ?></p><?php endif; ?>
     <form method="post" action="<?= e($base_url) ?>rdv" data-autosave="rdv-services">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="step" value="1">
         <?php if (empty($services)): ?>
-            <p class="empty-state">Aucun service réservable n’est disponible pour le moment.</p>
+            <p class="empty-state"><?= e(t('booking.no_services')) ?></p>
         <?php else: ?>
             <div class="booking-service-list">
                 <?php foreach ($services as $service): ?>
@@ -20,11 +20,11 @@
                             <strong><?= e($service['name']) ?></strong>
                             <?php if (!empty($service['category_name'])): ?><span class="muted"><?= e($service['category_name']) ?></span><?php endif; ?>
                             <span><?= e($service['short_description']) ?></span>
-                            <span class="muted"><?= (int) $service['duration_minutes'] ?> min · à partir de <?= mga((int) $service['price_from']) ?></span>
+                            <span class="muted"><?= (int) $service['duration_minutes'] ?> min · <?= e(t('common.price_from_lower')) ?> <?= mga((int) $service['price_from']) ?></span>
                             <?php if (!empty($optionsByService[$serviceId])): ?>
-                                <span>Option tarifaire
-                                    <select name="option_ids[<?= $serviceId ?>]" aria-label="Option tarifaire pour <?= e($service['name']) ?>">
-                                        <option value="">Tarif de base — <?= mga((int) $service['price_from']) ?></option>
+                                <span><?= e(t('booking.option_label')) ?>
+                                    <select name="option_ids[<?= $serviceId ?>]" aria-label="<?= e(t('booking.option_for')) ?> <?= e($service['name']) ?>">
+                                        <option value=""><?= e(t('booking.base_rate')) ?> <?= mga((int) $service['price_from']) ?></option>
                                         <?php foreach ($optionsByService[$serviceId] as $option): ?>
                                             <option value="<?= (int) $option['id'] ?>" <?= (string) ($selectedOptions[$serviceId] ?? '') === (string) $option['id'] ? 'selected' : '' ?>>
                                                 <?= e($option['label']) ?> — <?= mga((int) $option['price']) ?>
@@ -38,6 +38,6 @@
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
-        <p><button class="btn btn-accent" type="submit" <?= empty($services) ? 'disabled' : '' ?>>Continuer</button></p>
+        <p><button class="btn btn-accent" type="submit" <?= empty($services) ? 'disabled' : '' ?>><?= e(t('booking.continue')) ?></button></p>
     </form>
 </div>

@@ -1,8 +1,8 @@
-<?php $title = 'Accès refusé'; ?>
+<?php $title = t('errors.403_title'); ?>
 
 <div class="card" style="max-width:520px">
-    <h1>403 — Accès refusé</h1>
-    <p>Vous n'avez pas les droits nécessaires pour accéder à cette page.</p>
+    <h1><?= e(t('errors.403_heading')) ?></h1>
+    <p><?= e(t('errors.403_text')) ?></p>
     <?php if (!empty($detail)): ?><p class="muted"><?= e($detail) ?></p><?php endif; ?>
-    <p><a class="btn" href="<?= e($base_url) ?>">Retour à l'accueil</a></p>
+    <p><a class="btn" href="<?= e($base_url) ?>"><?= e(t('errors.back_home')) ?></a></p>
 </div>

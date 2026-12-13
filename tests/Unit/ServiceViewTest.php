@@ -30,6 +30,8 @@ class ServiceViewTest extends TestCase
      */
     private function renderServiceDetails(array $user): string
     {
+        \App\Utils\Translator::activate('fr');
+
         $clinic_name = 'Clinique';
         $base_url = '/';
         $service = [

@@ -1,17 +1,17 @@
-<?php $title = 'Rendez-vous — Confirmation'; ?>
+<?php $title = t('booking.step4_title'); ?>
 
 <div class="card booking-card">
-    <p class="step-indicator">Étape 4 sur 4 — Vérifier et confirmer</p>
-    <h1>Récapitulatif du rendez-vous</h1>
+    <p class="step-indicator"><?= e(t('booking.step4_indicator')) ?></p>
+    <h1><?= e(t('booking.step4_heading')) ?></h1>
     <?php if (isset($errors['confirmation_token'])): ?><p class="flash err"><?= e($errors['confirmation_token']) ?></p><?php endif; ?>
     <dl class="booking-summary">
-        <dt>Animal</dt><dd><?= e($animal['name']) ?> (<?= e($animal['species']) ?>)</dd>
-        <dt>Date et heure</dt><dd><?= e(date('d/m/Y à H:i', strtotime($startsAt))) ?></dd>
-        <dt>Durée estimée</dt><dd><?= (int) $duration ?> min</dd>
+        <dt><?= e(t('booking.animal_label')) ?></dt><dd><?= e($animal['name']) ?> (<?= e($animal['species']) ?>)</dd>
+        <dt><?= e(t('booking.datetime_label')) ?></dt><dd><?= e(date('d/m/Y', strtotime($startsAt))) ?> <?= e(t('common.datetime_separator')) ?> <?= e(date('H:i', strtotime($startsAt))) ?></dd>
+        <dt><?= e(t('booking.duration_label')) ?></dt><dd><?= (int) $duration ?> min</dd>
     </dl>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Service</th><th>Prix unitaire</th><th>Durée</th></tr></thead>
+            <thead><tr><th><?= e(t('booking.service_col')) ?></th><th><?= e(t('booking.unit_price_col')) ?></th><th><?= e(t('booking.duration_col')) ?></th></tr></thead>
             <tbody>
                 <?php foreach ($lines as $line): ?>
                     <tr>
@@ -21,14 +21,14 @@
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-            <tfoot><tr><th colspan="2">Total estimé</th><th><?= mga((int) $total) ?></th></tr></tfoot>
+            <tfoot><tr><th colspan="2"><?= e(t('booking.total_estimated')) ?></th><th><?= mga((int) $total) ?></th></tr></tfoot>
         </table>
     </div>
-    <p class="muted">Votre demande sera enregistrée en brouillon et devra être confirmée par la clinique. Paiement sur place, après les soins.</p>
+    <p class="muted"><?= e(t('booking.step4_hint')) ?></p>
     <form method="post" action="<?= e($base_url) ?>rdv">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="step" value="4">
         <input type="hidden" name="confirmation_token" value="<?= e($token) ?>">
-        <p><a href="<?= e($base_url) ?>rdv?step=3">Retour</a> <button class="btn btn-accent" type="submit">Confirmer la demande</button></p>
+        <p><a href="<?= e($base_url) ?>rdv?step=3"><?= e(t('booking.back')) ?></a> <button class="btn btn-accent" type="submit"><?= e(t('booking.confirm_submit')) ?></button></p>
     </form>
 </div>

@@ -170,6 +170,9 @@ h2 { font-size: 1.5rem; }
 
 .header-actions { display: flex; align-items: center; gap: .75rem; }
 
+.nav-icon-link { display: inline-flex; align-items: center; gap: .4rem; }
+.nav-icon-link svg { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+
 @media (min-width: 840px) {
     .site-header .bar { flex-wrap: nowrap; }
     .nav-toggle { display: none; }

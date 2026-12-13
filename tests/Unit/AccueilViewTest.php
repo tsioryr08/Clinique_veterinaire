@@ -10,6 +10,8 @@ class AccueilViewTest extends TestCase
 {
     public function testAuthenticatedUserCanSeeServiceCatalogue(): void
     {
+        \App\Utils\Translator::activate('fr');
+
         $user = ['email' => 'client@example.com', 'role' => 'user'];
         $clinic_name = 'Clinique';
         $base_url = '/';

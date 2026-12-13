@@ -70,13 +70,13 @@
     function showOffline() {
         window.clearTimeout(restoredTimer);
         banner.classList.remove('is-online');
-        text.textContent = 'Connexion perdue, vérifiez votre réseau.';
+        text.textContent = banner.dataset.offlineText || '';
         banner.hidden = false;
     }
 
     function showRestored() {
         banner.classList.add('is-online');
-        text.textContent = 'Connexion rétablie.';
+        text.textContent = banner.dataset.onlineText || '';
         banner.hidden = false;
         restoredTimer = window.setTimeout(function () {
             banner.hidden = true;
