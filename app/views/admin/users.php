@@ -1,17 +1,17 @@
 <?php
-$title = 'Comptes';
-$roleLabels = ['user' => 'Utilisateur', 'manager' => 'Gestionnaire', 'admin' => 'Administrateur'];
+$title = t('admin.accounts_title');
+$roleLabels = ['user' => t('admin.role_user'), 'manager' => t('admin.role_manager'), 'admin' => t('admin.role_admin')];
 ?>
 
 <div class="card">
-    <h1>Comptes</h1>
-    <p class="muted">Le changement de rôle est journalisé. Vous ne pouvez pas changer votre propre rôle.</p>
+    <h1><?= e(t('admin.accounts_title')) ?></h1>
+    <p class="muted"><?= e(t('admin.accounts_intro')) ?></p>
     <div class="table-wrap">
     <table>
-        <thead><tr><th>E-mail</th><th>Rôle</th><th>Créé le</th><th>Changer le rôle</th></tr></thead>
+        <thead><tr><th><?= e(t('common.field_email')) ?></th><th><?= e(t('admin.col_role')) ?></th><th><?= e(t('common.field_created_at')) ?></th><th><?= e(t('admin.col_change_role')) ?></th></tr></thead>
         <tbody>
         <?php if (empty($accounts)): ?>
-            <tr><td colspan="4" class="muted">Aucun compte trouvé.</td></tr>
+            <tr><td colspan="4" class="muted"><?= e(t('admin.no_account_found')) ?></td></tr>
         <?php else: ?>
             <?php foreach ($accounts as $a): ?>
                 <tr>
@@ -29,7 +29,7 @@ $roleLabels = ['user' => 'Utilisateur', 'manager' => 'Gestionnaire', 'admin' => 
                                         <option value="<?= e($value) ?>" <?= $value === $a['role'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <button type="submit">Valider</button>
+                                <button type="submit"><?= e(t('common.validate')) ?></button>
                             </form>
                         <?php endif; ?>
                     </td>

@@ -21,7 +21,8 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
 <body>
     <a class="skip-link" href="#main-content">Aller au contenu</a>
 
-    <div id="connectivity-banner" class="connectivity-banner" role="status" aria-live="polite" hidden>
+    <div id="connectivity-banner" class="connectivity-banner" role="status" aria-live="polite" hidden
+         data-offline-text="<?= e(t('connectivity.offline')) ?>" data-online-text="<?= e(t('connectivity.online')) ?>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17.1a1.5 1.5 0 0 0 1.3 2.25h16.2a1.5 1.5 0 0 0 1.3-2.25L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg>
         <span id="connectivity-banner-text"></span>
     </div>
@@ -68,6 +69,12 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
                 <?php if ($user): ?>
                     <a href="<?= e($base_url) ?>historique"><?= e(t('nav.history')) ?></a>
                     <a href="<?= e($base_url) ?>profil"><?= e(t('nav.my_profile')) ?></a>
+                    <a class="nav-icon-link" href="<?= e($base_url) ?>profil/preferences" title="<?= e(t('nav.preferences')) ?>" aria-label="<?= e(t('nav.preferences')) ?>">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.5-2-3.5-2.4.7a7.4 7.4 0 0 0-1.7-1l-.4-2.5H9.1l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-.7-2 3.5 2 1.5a7.5 7.5 0 0 0 0 2l-2 1.5 2 3.5 2.4-.7a7.4 7.4 0 0 0 1.7 1l.4 2.5h5.8l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4.7 2-3.5Z"/>
+                        </svg>
+                    </a>
                     <span class="nav-user"><?= e($user['email']) ?> (<?= e($user['role']) ?>)</span>
                     <form class="inline" method="post" action="<?= e($base_url) ?>logout">
                         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -90,15 +97,15 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
         <div class="container">
             <div>
                 <h3><?= e($clinic_name) ?></h3>
-                <p class="muted">Des soins attentionnés pour vos compagnons, à Antananarivo.</p>
+                <p class="muted"><?= e(t('home.hero_text')) ?></p>
             </div>
             <div>
                 <h3><?= e(t('footer.hours_title')) ?></h3>
                 <p class="muted">
-                    Lundi – Vendredi : 8h – 17h<br>
-                    Samedi : 8h – 12h<br>
-                    Dimanche : fermé<br>
-                    <em>(horaires provisoires, à confirmer)</em>
+                    <?= e(t('footer.hours_mon_fri')) ?><br>
+                    <?= e(t('footer.hours_sat')) ?><br>
+                    <?= e(t('footer.hours_sun')) ?><br>
+                    <em><?= e(t('footer.hours_draft_note')) ?></em>
                 </p>
             </div>
             <div>
@@ -107,12 +114,12 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
                     Antananarivo, Madagascar<br>
                     034 00 000 00<br>
                     contact@clinique.mg<br>
-                    <em>(coordonnées provisoires, à confirmer)</em>
+                    <em><?= e(t('footer.contact_draft_note')) ?></em>
                 </p>
             </div>
         </div>
         <div class="container legal">
-            &copy; <?= date('Y') ?> <?= e($clinic_name) ?> — Projet étudiant ITUniversity.
+            &copy; <?= date('Y') ?> <?= e($clinic_name) ?> — <?= e(t('footer.legal')) ?>
         </div>
     </footer>
 

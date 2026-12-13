@@ -58,7 +58,7 @@ if (!function_exists('breadcrumb')) {
             return '';
         }
         $lastIndex = count($items) - 1;
-        $html = '<nav class="breadcrumb" aria-label="Fil d\'Ariane"><ol>';
+        $html = '<nav class="breadcrumb" aria-label="' . e(t('a11y.breadcrumb')) . '"><ol>';
         foreach ($items as $i => $item) {
             $label = e($item['label'] ?? '');
             $url = $item['url'] ?? null;

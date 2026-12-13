@@ -1,33 +1,33 @@
 <?php
 $isEdit = $animal !== null;
-$title = $isEdit ? 'Modifier ' . $animal['name'] : 'Nouvel animal';
+$title = $isEdit ? t('animals.edit_prefix') . ' ' . $animal['name'] : t('animals.new_title');
 $action = $isEdit ? e($base_url) . 'animaux/' . (int) $animal['id'] . '/modifier' : e($base_url) . 'animaux';
 $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
 ?>
 
 <?= breadcrumb([
-    ['label' => 'Accueil', 'url' => $base_url],
-    ['label' => 'Animaux', 'url' => $base_url . 'animaux'],
-    ['label' => $isEdit ? $animal['name'] : 'Nouvel animal', 'url' => $isEdit ? $base_url . 'animaux/' . (int) $animal['id'] : null],
-    ...($isEdit ? [['label' => 'Modifier']] : []),
+    ['label' => t('nav.home'), 'url' => $base_url],
+    ['label' => t('animals.title_manager'), 'url' => $base_url . 'animaux'],
+    ['label' => $isEdit ? $animal['name'] : t('animals.new_title'), 'url' => $isEdit ? $base_url . 'animaux/' . (int) $animal['id'] : null],
+    ...($isEdit ? [['label' => t('common.edit')]] : []),
 ]) ?>
 
 <div class="card" style="max-width:520px">
     <h1><?= e($title) ?></h1>
 
     <?php if ($isEdit): ?>
-        <h2>Photos</h2>
+        <h2><?= e(t('animals.photos_title')) ?></h2>
         <?php if (empty($photos)): ?>
-            <p class="muted">Aucune photo pour le moment.</p>
+            <p class="muted"><?= e(t('animals.no_photo_yet')) ?></p>
         <?php else: ?>
             <div class="photo-gallery">
                 <?php foreach ($photos as $p): ?>
                     <figure>
-                        <img src="<?= e($base_url) ?>animaux/photos/<?= (int) $p['id'] ?>" alt="Photo de <?= e($animal['name']) ?> (<?= e($p['original_name']) ?>)" loading="lazy">
+                        <img src="<?= e($base_url) ?>animaux/photos/<?= (int) $p['id'] ?>" alt="<?= e(t('animals.photo_of_prefix')) ?> <?= e($animal['name']) ?> (<?= e($p['original_name']) ?>)" loading="lazy">
                         <figcaption>
-                            <form class="inline confirm-submit" data-confirm="Supprimer cette photo ?" method="post" action="<?= e($base_url) ?>animaux/photos/<?= (int) $p['id'] ?>/supprimer">
+                            <form class="inline confirm-submit" data-confirm="<?= e(t('animals.delete_photo_confirm')) ?>" method="post" action="<?= e($base_url) ?>animaux/photos/<?= (int) $p['id'] ?>/supprimer">
                                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                                <button type="submit" class="btn-link">Supprimer</button>
+                                <button type="submit" class="btn-link"><?= e(t('common.delete')) ?></button>
                             </form>
                         </figcaption>
                     </figure>
@@ -40,9 +40,9 @@ $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
 
         <?php if ($manager): ?>
-            <label>Client
+            <label><?= e(t('common.field_client')) ?>
                 <select name="customer_id">
-                    <option value="">— Choisir —</option>
+                    <option value=""><?= e(t('common.choose')) ?></option>
                     <?php foreach ($customers as $c): ?>
                         <?php $selected = ((int) ($old['customer_id'] ?? 0)) === (int) $c['id']; ?>
                         <option value="<?= (int) $c['id'] ?>" <?= $selected ? 'selected' : '' ?>><?= e($c['last_name'] . ' ' . $c['first_name']) ?></option>
@@ -52,12 +52,12 @@ $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
             <?php if (isset($errors['customer_id'])): ?><span class="err"><?= e($errors['customer_id']) ?></span><?php endif; ?>
         <?php endif; ?>
 
-        <label>Nom <input name="name" maxlength="80" value="<?= e($old['name'] ?? '') ?>"></label>
+        <label><?= e(t('common.field_name')) ?> <input name="name" maxlength="80" value="<?= e($old['name'] ?? '') ?>"></label>
         <?php if (isset($errors['name'])): ?><span class="err"><?= e($errors['name']) ?></span><?php endif; ?>
 
-        <label>Espèce
+        <label><?= e(t('common.field_species')) ?>
             <select name="species">
-                <option value="">— Choisir —</option>
+                <option value=""><?= e(t('common.choose')) ?></option>
                 <?php foreach (\App\Controller\AnimalController::SPECIES as $sp): ?>
                     <option value="<?= e($sp) ?>" <?= ($old['species'] ?? '') === $sp ? 'selected' : '' ?>><?= e($sp) ?></option>
                 <?php endforeach; ?>
@@ -65,16 +65,16 @@ $manager = $user && ($user['role'] === 'manager' || $user['role'] === 'admin');
         </label>
         <?php if (isset($errors['species'])): ?><span class="err"><?= e($errors['species']) ?></span><?php endif; ?>
 
-        <label>Race (optionnel) <input name="breed" maxlength="80" value="<?= e($old['breed'] ?? '') ?>"></label>
+        <label><?= e(t('common.field_breed_optional')) ?> <input name="breed" maxlength="80" value="<?= e($old['breed'] ?? '') ?>"></label>
         <?php if (isset($errors['breed'])): ?><span class="err"><?= e($errors['breed']) ?></span><?php endif; ?>
 
-        <label>Date de naissance (optionnel, AAAA-MM-JJ) <input name="birth_date" placeholder="AAAA-MM-JJ" value="<?= e($old['birth_date'] ?? '') ?>"></label>
+        <label><?= e(t('common.field_birth_date_optional')) ?> <input type="date" name="birth_date" max="<?= e(date('Y-m-d')) ?>" value="<?= e($old['birth_date'] ?? '') ?>"></label>
         <?php if (isset($errors['birth_date'])): ?><span class="err"><?= e($errors['birth_date']) ?></span><?php endif; ?>
 
-        <label>Photo(s) de l'animal (optionnel, JPEG/PNG/WebP, 5 Mo max par photo, 3 photos max)
+        <label><?= e(t('animals.photos_field_label')) ?>
             <input type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp">
         </label>
 
-        <p><button type="submit"><?= $isEdit ? 'Enregistrer' : 'Ajouter' ?></button></p>
+        <p><button type="submit"><?= $isEdit ? e(t('common.save')) : e(t('common.add')) ?></button></p>
     </form>
 </div>

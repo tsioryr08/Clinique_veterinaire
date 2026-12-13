@@ -1,19 +1,18 @@
-<?php $title = 'Corbeille'; ?>
+<?php $title = t('admin.trash_title'); ?>
 
 <div class="card">
-    <h1>Corbeille</h1>
+    <h1><?= e(t('admin.trash_title')) ?></h1>
     <p class="muted">
-        Éléments supprimés (suppression logique), réservé à l'Administrateur. « Restaurer » les remet en
-        service ; « Supprimer définitivement » efface la ligne pour de bon, après confirmation.
+        <?= e(t('admin.trash_intro')) ?>
     </p>
 
-    <h2>Clients</h2>
+    <h2><?= e(t('admin.trash_customers')) ?></h2>
     <?php if (empty($customers)): ?>
-        <div class="empty-state"><p>Aucun client dans la corbeille.</p></div>
+        <div class="empty-state"><p><?= e(t('admin.trash_no_customers')) ?></p></div>
     <?php else: ?>
         <div class="table-wrap">
         <table>
-            <thead><tr><th>Nom</th><th>Téléphone</th><th>Supprimé le</th><th>Actions</th></tr></thead>
+            <thead><tr><th><?= e(t('common.field_name')) ?></th><th><?= e(t('common.field_phone')) ?></th><th><?= e(t('admin.col_deleted_at')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($customers as $c): ?>
                 <tr>
@@ -23,12 +22,12 @@
                     <td>
                         <form class="inline" method="post" action="<?= e($base_url) ?>admin/corbeille/clients/<?= (int) $c['id'] ?>/restaurer">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit">Restaurer</button>
+                            <button class="btn-link" type="submit"><?= e(t('common.restore')) ?></button>
                         </form>
                         ·
-                        <form class="inline confirm-submit" data-confirm="Supprimer définitivement ce client ? Cette action est irréversible." method="post" action="<?= e($base_url) ?>admin/corbeille/clients/<?= (int) $c['id'] ?>/definitif">
+                        <form class="inline confirm-submit" data-confirm="<?= e(t('admin.delete_forever_confirm_customer')) ?>" method="post" action="<?= e($base_url) ?>admin/corbeille/clients/<?= (int) $c['id'] ?>/definitif">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit" style="color:var(--color-err-text)">Supprimer définitivement</button>
+                            <button class="btn-link" type="submit" style="color:var(--color-err-text)"><?= e(t('common.delete_forever')) ?></button>
                         </form>
                     </td>
                 </tr>
@@ -38,13 +37,13 @@
         </div>
     <?php endif; ?>
 
-    <h2>Animaux</h2>
+    <h2><?= e(t('admin.trash_animals')) ?></h2>
     <?php if (empty($animals)): ?>
-        <div class="empty-state"><p>Aucun animal dans la corbeille.</p></div>
+        <div class="empty-state"><p><?= e(t('admin.trash_no_animals')) ?></p></div>
     <?php else: ?>
         <div class="table-wrap">
         <table>
-            <thead><tr><th>Nom</th><th>Espèce</th><th>Propriétaire</th><th>Supprimé le</th><th>Actions</th></tr></thead>
+            <thead><tr><th><?= e(t('common.field_name')) ?></th><th><?= e(t('common.field_species')) ?></th><th><?= e(t('common.field_owner')) ?></th><th><?= e(t('admin.col_deleted_at')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($animals as $a): ?>
                 <tr>
@@ -55,12 +54,12 @@
                     <td>
                         <form class="inline" method="post" action="<?= e($base_url) ?>admin/corbeille/animaux/<?= (int) $a['id'] ?>/restaurer">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit">Restaurer</button>
+                            <button class="btn-link" type="submit"><?= e(t('common.restore')) ?></button>
                         </form>
                         ·
-                        <form class="inline confirm-submit" data-confirm="Supprimer définitivement cet animal ? Cette action est irréversible." method="post" action="<?= e($base_url) ?>admin/corbeille/animaux/<?= (int) $a['id'] ?>/definitif">
+                        <form class="inline confirm-submit" data-confirm="<?= e(t('admin.delete_forever_confirm_animal')) ?>" method="post" action="<?= e($base_url) ?>admin/corbeille/animaux/<?= (int) $a['id'] ?>/definitif">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit" style="color:var(--color-err-text)">Supprimer définitivement</button>
+                            <button class="btn-link" type="submit" style="color:var(--color-err-text)"><?= e(t('common.delete_forever')) ?></button>
                         </form>
                     </td>
                 </tr>
@@ -70,13 +69,13 @@
         </div>
     <?php endif; ?>
 
-    <h2>Commandes</h2>
+    <h2><?= e(t('admin.trash_orders')) ?></h2>
     <?php if (empty($orders)): ?>
-        <div class="empty-state"><p>Aucune commande dans la corbeille.</p></div>
+        <div class="empty-state"><p><?= e(t('admin.trash_no_orders')) ?></p></div>
     <?php else: ?>
         <div class="table-wrap">
         <table>
-            <thead><tr><th>Client</th><th>Animal</th><th>Rendez-vous</th><th>Supprimé le</th><th>Actions</th></tr></thead>
+            <thead><tr><th><?= e(t('common.field_client')) ?></th><th><?= e(t('common.field_animal')) ?></th><th><?= e(t('customers.col_appointment')) ?></th><th><?= e(t('admin.col_deleted_at')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($orders as $o): ?>
                 <tr>
@@ -87,12 +86,12 @@
                     <td>
                         <form class="inline" method="post" action="<?= e($base_url) ?>admin/corbeille/commandes/<?= (int) $o['id'] ?>/restaurer">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit">Restaurer</button>
+                            <button class="btn-link" type="submit"><?= e(t('common.restore')) ?></button>
                         </form>
                         ·
-                        <form class="inline confirm-submit" data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible." method="post" action="<?= e($base_url) ?>admin/corbeille/commandes/<?= (int) $o['id'] ?>/definitif">
+                        <form class="inline confirm-submit" data-confirm="<?= e(t('admin.delete_forever_confirm_order')) ?>" method="post" action="<?= e($base_url) ?>admin/corbeille/commandes/<?= (int) $o['id'] ?>/definitif">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                            <button class="btn-link" type="submit" style="color:var(--color-err-text)">Supprimer définitivement</button>
+                            <button class="btn-link" type="submit" style="color:var(--color-err-text)"><?= e(t('common.delete_forever')) ?></button>
                         </form>
                     </td>
                 </tr>

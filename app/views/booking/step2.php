@@ -1,15 +1,15 @@
-<?php $title = 'Rendez-vous — Choisir un animal'; ?>
+<?php $title = t('booking.step2_title'); ?>
 
 <div class="card booking-card">
-    <p class="step-indicator">Étape 2 sur 4 — Choisir votre animal</p>
-    <h1>Quel animal souhaitez-vous faire examiner ?</h1>
+    <p class="step-indicator"><?= e(t('booking.step2_indicator')) ?></p>
+    <h1><?= e(t('booking.step2_heading')) ?></h1>
     <?php if (isset($errors['animal_id'])): ?><p class="flash err"><?= e($errors['animal_id']) ?></p><?php endif; ?>
     <?php if (!$hasCustomer): ?>
-        <p>Complétez d’abord vos coordonnées pour associer un animal à votre réservation.</p>
-        <p><a class="btn btn-accent" href="<?= e($base_url) ?>profil">Compléter mon profil</a></p>
+        <p><?= e(t('booking.step2_no_customer')) ?></p>
+        <p><a class="btn btn-accent" href="<?= e($base_url) ?>profil"><?= e(t('booking.step2_complete_profile')) ?></a></p>
     <?php elseif (empty($animals)): ?>
-        <p>Vous n’avez pas encore enregistré d’animal.</p>
-        <p><a class="btn btn-accent" href="<?= e($base_url) ?>animaux/nouveau">Ajouter un animal</a></p>
+        <p><?= e(t('booking.step2_no_animals')) ?></p>
+        <p><a class="btn btn-accent" href="<?= e($base_url) ?>animaux/nouveau"><?= e(t('booking.step2_add_animal')) ?></a></p>
     <?php else: ?>
         <form method="post" action="<?= e($base_url) ?>rdv">
             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -22,7 +22,7 @@
                     </label>
                 <?php endforeach; ?>
             </div>
-            <p><a href="<?= e($base_url) ?>rdv?step=1">Retour</a> <button class="btn btn-accent" type="submit">Continuer</button></p>
+            <p><a href="<?= e($base_url) ?>rdv?step=1"><?= e(t('booking.back')) ?></a> <button class="btn btn-accent" type="submit"><?= e(t('booking.continue')) ?></button></p>
         </form>
     <?php endif; ?>
 </div>

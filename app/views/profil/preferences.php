@@ -3,8 +3,8 @@ $title = t('prefs.title');
 ?>
 
 <?= breadcrumb([
-    ['label' => 'Accueil', 'url' => $base_url],
-    ['label' => 'Mon profil', 'url' => $base_url . 'profil'],
+    ['label' => t('nav.home'), 'url' => $base_url],
+    ['label' => t('profile.title'), 'url' => $base_url . 'profil'],
     ['label' => t('prefs.title')],
 ]) ?>
 

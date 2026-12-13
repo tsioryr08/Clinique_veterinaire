@@ -10,6 +10,8 @@ class DashboardViewTest extends TestCase
 {
     public function testRevenueChartRendersCoordinatesAxesAndEvolutionCurve(): void
     {
+        \App\Utils\Translator::activate('fr');
+
         $title = 'Tableau de bord';
         $base_url = '/';
         $from = '2026-12-09';
@@ -46,7 +48,7 @@ class DashboardViewTest extends TestCase
         $html = ob_get_clean();
 
         $this->assertIsString($html);
-        $this->assertStringContainsString("Chiffre d'affaires (MGA)", $html);
+        $this->assertStringContainsString('Chiffre d&#039;affaires (MGA)', $html);
         $this->assertStringContainsString('Date</text>', $html);
         $this->assertStringContainsString('class="chart-gridline"', $html);
         $this->assertStringContainsString('09/12/2026', $html);

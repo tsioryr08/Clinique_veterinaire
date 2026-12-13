@@ -1,23 +1,23 @@
-<?php $title = 'Supprimer un client'; ?>
+<?php $title = t('customers.delete_title'); ?>
 
 <?= breadcrumb([
-    ['label' => 'Accueil', 'url' => $base_url],
-    ['label' => 'Clients', 'url' => $base_url . 'clients'],
+    ['label' => t('nav.home'), 'url' => $base_url],
+    ['label' => t('customers.title'), 'url' => $base_url . 'clients'],
     ['label' => $customer['first_name'] . ' ' . $customer['last_name'], 'url' => $base_url . 'clients/' . (int) $customer['id']],
-    ['label' => 'Supprimer'],
+    ['label' => t('common.delete')],
 ]) ?>
 
 <div class="card" style="max-width:520px">
-    <h1>Confirmer la suppression</h1>
-    <p>Supprimer le client <strong><?= e($customer['first_name']) ?> <?= e($customer['last_name']) ?></strong> ?</p>
+    <h1><?= e(t('customers.delete_heading')) ?></h1>
+    <p><?= e(t('customers.delete_confirm_prefix')) ?> <strong><?= e($customer['first_name']) ?> <?= e($customer['last_name']) ?></strong> ?</p>
     <?php if ($blocked): ?>
-        <p class="flash err">Ce client a des animaux ou des commandes enregistrées, il ne peut pas être supprimé.</p>
-        <p><a href="<?= e($base_url) ?>clients">Retour</a></p>
+        <p class="flash err"><?= e(t('customers.delete_blocked')) ?></p>
+        <p><a href="<?= e($base_url) ?>clients"><?= e(t('common.back')) ?></a></p>
     <?php else: ?>
         <form method="post" action="<?= e($base_url) ?>clients/<?= (int) $customer['id'] ?>/supprimer">
             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-            <button class="btn-danger" type="submit">Oui, supprimer</button>
-            <a href="<?= e($base_url) ?>clients">Annuler</a>
+            <button class="btn-danger" type="submit"><?= e(t('common.confirm_yes_delete')) ?></button>
+            <a href="<?= e($base_url) ?>clients"><?= e(t('common.cancel')) ?></a>
         </form>
     <?php endif; ?>
 </div>
