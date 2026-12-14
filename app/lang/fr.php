@@ -423,7 +423,6 @@ return [
 
     'home.title' => 'Accueil',
     'home.greeting' => 'Bonjour',
-    'home.role_label' => 'Rôle :',
     'home.fill_my_details' => 'Renseigner mes coordonnées',
     'home.manage_customers' => 'Gérer les clients',
     'home.hero_text' => 'Des soins attentionnés pour vos compagnons, à Antananarivo.',

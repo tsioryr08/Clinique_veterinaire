@@ -13,6 +13,7 @@ class AccueilViewTest extends TestCase
         \App\Utils\Translator::activate('fr');
 
         $user = ['email' => 'client@example.com', 'role' => 'user'];
+        $firstName = 'Hanta';
         $clinic_name = 'Clinique';
         $base_url = '/';
         $categories = [];
@@ -32,7 +33,8 @@ class AccueilViewTest extends TestCase
         $html = ob_get_clean();
 
         $this->assertIsString($html);
-        $this->assertStringContainsString('Bonjour client@example.com', $html);
+        $this->assertStringContainsString('Bonjour Hanta', $html);
+        $this->assertStringNotContainsString('client@example.com', $html);
         $this->assertStringContainsString('Nos services', $html);
         $this->assertStringContainsString('Toilettage', $html);
         $this->assertStringContainsString('À partir de', $html);

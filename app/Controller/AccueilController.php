@@ -32,7 +32,24 @@ class AccueilController
             'services' => ServiceController::activeServices($this->db, $category),
             'categories' => ServiceController::activeCategories($this->db),
             'selectedCategory' => $category,
+            'firstName' => $this->firstNameForCurrentUser(),
         ]));
+    }
+
+    private function firstNameForCurrentUser(): ?string
+    {
+        $user = $this->auth->user();
+        if ($user === null) {
+            return null;
+        }
+        $row = $this->db->fetchRow(
+            'SELECT first_name FROM customers WHERE user_id = ? AND deleted_at IS NULL',
+            [(int) $user['id']]
+        );
+        if ($row === null) {
+            return null;
+        }
+        return (string) $row->getData()['first_name'];
     }
 
     /** Prendre rendez-vous : choix connexion / inscription pour un visiteur. */

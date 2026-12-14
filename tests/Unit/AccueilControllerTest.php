@@ -71,11 +71,15 @@ class AccueilControllerTest extends TestCase
         }
     }
 
-    /** @return Auth&\PHPUnit\Framework\MockObject\MockObject */
-    private function mockAuth()
+    /**
+     * @param array{id:int,email:string,role:string}|null $user
+     * @return Auth&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private function mockAuth(?array $user = null)
     {
         $auth = $this->getMockBuilder(Auth::class)->disableOriginalConstructor()->getMock();
         $auth->method('view')->willReturnCallback(static fn (array $data) => $data);
+        $auth->method('user')->willReturn($user);
         return $auth;
     }
 
@@ -116,6 +120,55 @@ class AccueilControllerTest extends TestCase
         );
 
         (new AccueilController($app, $this->mockAuth(), $this->db))->index();
+    }
+
+    public function testIndexPassesFirstNameFromCustomerRecord(): void
+    {
+        $this->db->exec(
+            'CREATE TABLE customers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
+                first_name TEXT NOT NULL, deleted_at TEXT
+            )'
+        );
+        $this->db->insert('customers', ['user_id' => 7, 'first_name' => 'Hanta']);
+
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('render')->with(
+            'accueil',
+            $this->callback(static fn (array $d) => $d['firstName'] === 'Hanta')
+        );
+
+        (new AccueilController($app, $this->mockAuth(['id' => 7, 'email' => 'hanta@example.mg', 'role' => 'user']), $this->db))->index();
+    }
+
+    public function testIndexPassesNullFirstNameWhenNoCustomerRecord(): void
+    {
+        $this->db->exec(
+            'CREATE TABLE customers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
+                first_name TEXT NOT NULL, deleted_at TEXT
+            )'
+        );
+
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('render')->with(
+            'accueil',
+            $this->callback(static fn (array $d) => $d['firstName'] === null)
+        );
+
+        (new AccueilController($app, $this->mockAuth(['id' => 1, 'email' => 'admin@clinique.mg', 'role' => 'admin']), $this->db))->index();
     }
 
     public function testRdvAcceptsKnownServiceSlug(): void
