@@ -38,8 +38,6 @@ return [
     'footer.hours_mon_fri' => 'Lundi – Vendredi : 8h – 17h',
     'footer.hours_sat' => 'Samedi : 8h – 12h',
     'footer.hours_sun' => 'Dimanche : fermé',
-    'footer.hours_draft_note' => '(horaires provisoires, à confirmer)',
-    'footer.contact_draft_note' => '(coordonnées provisoires, à confirmer)',
     'footer.legal' => 'Projet étudiant ITUniversity.',
     'common.datetime_separator' => 'à',
 
@@ -447,7 +445,6 @@ return [
     'home.why_welcome_title' => 'Accueil bienveillant',
     'home.why_welcome_text' => 'Un cadre rassurant pour votre animal comme pour vous.',
     'home.contact_title' => 'Contact &amp; horaires',
-    'home.contact_draft_note' => 'Coordonnées provisoires, à confirmer avant mise en ligne.',
     'home.address_label' => 'Adresse',
     'home.phone_label' => 'Téléphone',
     'home.hours_label' => 'Horaires',

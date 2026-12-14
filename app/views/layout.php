@@ -104,8 +104,7 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
                 <p class="muted">
                     <?= e(t('footer.hours_mon_fri')) ?><br>
                     <?= e(t('footer.hours_sat')) ?><br>
-                    <?= e(t('footer.hours_sun')) ?><br>
-                    <em><?= e(t('footer.hours_draft_note')) ?></em>
+                    <?= e(t('footer.hours_sun')) ?>
                 </p>
             </div>
             <div>
@@ -113,8 +112,7 @@ $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;
                 <p class="muted">
                     Antananarivo, Madagascar<br>
                     034 00 000 00<br>
-                    contact@clinique.mg<br>
-                    <em><?= e(t('footer.contact_draft_note')) ?></em>
+                    contact@clinique.mg
                 </p>
             </div>
         </div>

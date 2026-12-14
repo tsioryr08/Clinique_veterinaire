@@ -35,8 +35,6 @@ return [
     'footer.hours_mon_fri' => 'Monday – Friday: 8am – 5pm',
     'footer.hours_sat' => 'Saturday: 8am – 12pm',
     'footer.hours_sun' => 'Sunday: closed',
-    'footer.hours_draft_note' => '(draft hours, to be confirmed)',
-    'footer.contact_draft_note' => '(draft contact details, to be confirmed)',
     'footer.legal' => 'Student project, ITUniversity.',
     'common.datetime_separator' => 'at',
 
@@ -444,7 +442,6 @@ return [
     'home.why_welcome_title' => 'Warm welcome',
     'home.why_welcome_text' => 'A reassuring setting for your animal and for you.',
     'home.contact_title' => 'Contact &amp; hours',
-    'home.contact_draft_note' => 'Draft contact details, to be confirmed before going live.',
     'home.address_label' => 'Address',
     'home.phone_label' => 'Phone',
     'home.hours_label' => 'Hours',

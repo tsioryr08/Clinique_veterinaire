@@ -116,7 +116,6 @@
 <section class="section" id="contact">
     <div class="section-head">
         <h2><?= t('home.contact_title') ?></h2>
-        <p class="muted"><?= e(t('home.contact_draft_note')) ?></p>
     </div>
     <div class="contact-grid">
         <div class="contact-item">
