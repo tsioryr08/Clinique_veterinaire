@@ -85,6 +85,11 @@ class AuthControllerTest extends TestCase
         if (is_file($this->dbPath)) {
             unlink($this->dbPath);
         }
+        $errorLog = $this->dbPath . '.error.log';
+        if (is_file($errorLog)) {
+            unlink($errorLog);
+        }
+        ini_restore('error_log');
     }
 
     /** @param array<string,mixed> $post */
@@ -191,14 +196,19 @@ class AuthControllerTest extends TestCase
             })
         );
 
+        $logFile = $this->captureErrorLog();
         (new AuthController($app, $this->mockAuth(), $this->db, $this->throttle()))->forgotPassword();
+        $log = (string) file_get_contents($logFile);
 
         $row = $this->db->fetchRow('SELECT token_hash, used_at FROM password_resets');
         $this->assertNotNull($row);
-        // Le jeton stocké est haché : jamais identique au jeton en clair renvoyé à la vue.
+        $this->assertNull($row['used_at']);
+        // Le jeton stocké est haché : jamais identique au jeton en clair transmis à la vue
+        // (celle-ci ne doit l'utiliser que dans le href du bouton, jamais en texte visible).
         $this->assertNotSame($capturedToken, $row['token_hash']);
         $this->assertSame(hash('sha256', (string) $capturedToken), $row['token_hash']);
-        $this->assertNull($row['used_at']);
+        // Journalisé aussi, par le canal qui simule l'envoi d'e-mail.
+        $this->assertStringContainsString('token=' . $capturedToken, $log);
     }
 
     public function testForgotPasswordDoesNotRevealWhetherAccountExists(): void
@@ -207,12 +217,51 @@ class AuthControllerTest extends TestCase
         $app = $this->mockApp($request);
         $app->expects($this->once())->method('render')->with(
             'auth/forgot_password',
+            // Même message "sent" qu'un compte existant (voir le test précédent) ; seul le
+            // jeton diffère (aucun, faute de compte), et il n'est jamais affiché en clair.
             $this->callback(static fn (array $d) => $d['sent'] === true && $d['token'] === null)
         );
 
+        $logFile = $this->captureErrorLog();
         (new AuthController($app, $this->mockAuth(), $this->db, $this->throttle()))->forgotPassword();
 
         $this->assertNull($this->db->fetchRow('SELECT id FROM password_resets'));
+        // Adresse inconnue : aucun jeton n'est généré, donc rien n'est journalisé non plus.
+        $this->assertSame('', (string) file_get_contents($logFile));
+    }
+
+    public function testForgotPasswordViewNeverShowsTokenAsVisibleTextButLinksToIt(): void
+    {
+        \App\Utils\Translator::activate('fr');
+        $token = 'abc123deadbeef';
+        $csrf = '';
+        $base_url = '/';
+        $sent = true;
+
+        ob_start();
+        require __DIR__ . '/../../app/views/auth/forgot_password.php';
+        $html = ob_get_clean();
+
+        $this->assertIsString($html);
+        // Le jeton est bien utilisé pour que le bouton pointe vers un lien fonctionnel...
+        $this->assertStringContainsString('href="/reinitialiser-mot-de-passe?token=' . $token . '"', $html);
+        // ...mais n'apparaît nulle part ailleurs que dans cet attribut href (pas en texte visible).
+        $withoutHref = (string) preg_replace('/href="[^"]*"/', 'href="#"', $html);
+        $this->assertStringNotContainsString($token, $withoutHref);
+        $this->assertStringContainsString('Cliquer ici pour réinitialiser votre mot de passe', $html);
+        $this->assertStringContainsString('5 minutes', $html);
+    }
+
+    /** Redirige error_log() vers un fichier temporaire propre à ce test, et en retourne le chemin. */
+    private function captureErrorLog(): string
+    {
+        $logFile = $this->dbPath . '.error.log';
+        if (is_file($logFile)) {
+            unlink($logFile);
+        }
+        ini_set('error_log', $logFile);
+        touch($logFile);
+        return $logFile;
     }
 
     public function testResetPasswordFormFlagsExpiredOrUnknownTokenAsInvalid(): void
