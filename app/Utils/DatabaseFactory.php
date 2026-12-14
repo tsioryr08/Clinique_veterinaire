@@ -64,6 +64,14 @@ final class DatabaseFactory
                 throw new InvalidArgumentException('database.file_path is required for sqlite');
             }
 
+            // Un chemin relatif (ex. DB_SQLITE_PATH=database/clinique.sqlite dans .env) doit
+            // toujours se résoudre depuis la racine du projet, jamais depuis le cwd courant :
+            // le serveur intégré PHP (`php -S -t public`) change le cwd vers public/, ce qui
+            // créerait silencieusement une base vide sous public/ (et serait exposé au web).
+            if (!self::isAbsolutePath($path)) {
+                $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $path;
+            }
+
             $dir = dirname($path);
             if (!is_dir($dir)) {
                 mkdir($dir, 0775, true);
@@ -81,5 +89,15 @@ final class DatabaseFactory
         }
 
         throw new InvalidArgumentException('Unsupported database driver: ' . $driver);
+    }
+
+    private static function isAbsolutePath(string $path): bool
+    {
+        // Unix absolu ("/...") ou UNC ("\\...") ou lecteur Windows ("C:\..." / "C:/...")
+        return $path !== '' && (
+            $path[0] === '/'
+            || $path[0] === '\\'
+            || (bool) preg_match('/^[A-Za-z]:[\\\\\/]/', $path)
+        );
     }
 }

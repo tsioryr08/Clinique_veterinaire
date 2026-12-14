@@ -70,6 +70,46 @@ vagrant up
 # → http://localhost:8000
 ```
 
+### Données de la clinique
+
+Pour une base de démonstration neuve, configurer dans `.env` le même chemin que celui créé par le script, puis lancer l'initialisation :
+
+```dotenv
+DB_SQLITE_PATH=database/clinique.sqlite
+```
+
+```bash
+php database/init.php
+composer start
+```
+
+`database/init.php` régénère `database/schema.sql`, `database/seed.sql` et `database/maquette.sql`, puis recrée **`database/clinique.sqlite`**. Ne le relancez pas si cette base contient des données à conserver. Le fichier `database.sqlite` à la racine est distinct ; il n'est pas remplacé par ce script.
+
+Pour une base SQLite déjà utilisée par l'application, conservez son chemin configuré et appliquez la migration :
+
+```bash
+php runway migrate
+```
+
+Le catalogue réutilise les services vétérinaires existants. Un rendez-vous occupe seul son créneau : les brouillons et rendez-vous confirmés empêchent les chevauchements ; les rendez-vous annulés ou terminés ne bloquent plus le créneau. Les horaires affichés sont provisoires et doivent être confirmés par la clinique.
+
+Les services et catégories retirés sont archivés (`deleted_at`) et ne disparaissent pas physiquement. Une commande archivée garde son rendez-vous et ses lignes ; les lignes conservent le nom, l'option, le prix et la durée au moment de la réservation. Ainsi, l'historique reste lisible même si le service est ensuite modifié ou retiré.
+
+Le tableau de bord calcule le chiffre d'affaires encaissé à partir des prix copiés dans les lignes de commande. Requête d'agrégation utilisée pour le graphique :
+
+```sql
+SELECT DATE(a.starts_at) AS booking_date,
+       COUNT(DISTINCT CASE WHEN a.status <> 'cancelled' THEN o.id END) AS booking_count,
+       COALESCE(SUM(CASE WHEN a.payment_status = 'paid' AND a.status <> 'cancelled'
+                         THEN ol.unit_price * ol.quantity ELSE 0 END), 0) AS revenue
+FROM orders o
+JOIN order_appointments a ON a.order_id = o.id
+LEFT JOIN order_lines ol ON ol.order_id = o.id
+WHERE o.deleted_at IS NULL AND a.starts_at >= ? AND a.starts_at < ?
+GROUP BY DATE(a.starts_at)
+ORDER BY DATE(a.starts_at);
+```
+
 ---
 
 ## Project structure
