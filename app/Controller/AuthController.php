@@ -13,7 +13,7 @@ use flight\Engine;
 class AuthController
 {
     /** Durée de vie d'un jeton de réinitialisation de mot de passe. */
-    private const RESET_TOKEN_TTL = 1800; // 30 minutes
+    private const RESET_TOKEN_TTL = 300; // 5 minutes
     /** Durée de vie d'un jeton de vérification d'adresse e-mail. */
     private const VERIFY_TOKEN_TTL = 86400; // 24 heures
 
@@ -160,8 +160,14 @@ class AuthController
 
     /**
      * Génère un jeton de réinitialisation à usage unique, stocké haché.
-     * Limitation de démonstration (pas d'envoi d'e-mail réel) : le jeton en clair
-     * est renvoyé à la vue et journalisé, pour pouvoir tester le flux complet.
+     * Le jeton en clair est transmis à la vue (pour que le bouton de
+     * confirmation pointe vers un lien réellement fonctionnel, utile en
+     * démonstration), mais la vue ne doit jamais l'afficher en texte lisible
+     * à l'écran — seulement dans l'attribut href d'un bouton au texte neutre.
+     * Journalisé en plus (limitation de démonstration, pas d'envoi d'e-mail
+     * réel). La réponse ('sent' + bouton toujours affiché) est strictement
+     * identique que le compte existe ou non, pour ne jamais révéler si une
+     * adresse est enregistrée.
      */
     public function forgotPassword(): void
     {

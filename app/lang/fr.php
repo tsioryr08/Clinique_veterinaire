@@ -124,8 +124,9 @@ return [
     'auth.back_to_profile' => 'Retour à mon profil',
     'auth.forgot_title' => 'Mot de passe oublié',
     'auth.forgot_send' => 'Envoyer le lien de réinitialisation',
-    'auth.forgot_sent_text' => 'Si un compte existe avec cette adresse, un lien de réinitialisation a été généré.',
-    'auth.forgot_demo_text' => "ce projet n'envoie pas de véritable e-mail. Voici le lien (à usage unique, valable 30 minutes) :",
+    'auth.forgot_sent_text' => 'Si cette adresse existe dans nos systèmes, un lien de réinitialisation vient d\'être envoyé.',
+    'auth.forgot_reset_button' => 'Cliquer ici pour réinitialiser votre mot de passe',
+    'auth.forgot_expiry_note' => "Ce lien n'est valable que 5 minutes.",
     'auth.back_to_login' => 'Retour à la connexion',
 
     'status.draft' => 'En attente',

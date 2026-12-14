@@ -121,8 +121,9 @@ return [
     'auth.back_to_profile' => 'Back to my profile',
     'auth.forgot_title' => 'Forgot password',
     'auth.forgot_send' => 'Send reset link',
-    'auth.forgot_sent_text' => 'If an account exists with this address, a reset link has been generated.',
-    'auth.forgot_demo_text' => 'this project does not send real emails. Here is the link (single use, valid 30 minutes):',
+    'auth.forgot_sent_text' => 'If this address exists in our system, a reset link has just been sent.',
+    'auth.forgot_reset_button' => 'Click here to reset your password',
+    'auth.forgot_expiry_note' => 'This link is only valid for 5 minutes.',
     'auth.back_to_login' => 'Back to login',
 
     'status.draft' => 'Pending',
