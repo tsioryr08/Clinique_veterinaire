@@ -420,7 +420,6 @@ return [
 
     'home.title' => 'Home',
     'home.greeting' => 'Hello',
-    'home.role_label' => 'Role:',
     'home.fill_my_details' => 'Fill in my details',
     'home.manage_customers' => 'Manage customers',
     'home.hero_text' => 'Attentive care for your companions, in Antananarivo.',

@@ -4,7 +4,7 @@
 $user = $user ?? null;
 $csrf = $csrf ?? '';
 $flash = $flash ?? null;
-$clinic_name = $clinic_name ?? 'Clinique vétérinaire';
+$clinic_name = $clinic_name ?? 'VetoCare';
 $base_url = $base_url ?? '/';
 $csp_nonce = $csp_nonce ?? '';
 $locale = $locale ?? \App\Utils\Translator::DEFAULT_LOCALE;

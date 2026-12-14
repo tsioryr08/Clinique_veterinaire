@@ -1,4 +1,4 @@
-# Guide d'installation et de démonstration — Clinique vétérinaire
+# Guide d'installation et de démonstration — VetoCare
 
 Application de gestion développée en binôme (ITUniversity, L3), avec FlightPHP et SQLite.
 

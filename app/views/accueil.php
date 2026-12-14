@@ -1,9 +1,9 @@
 <?php $title = t('home.title') . ' — ' . $clinic_name; ?>
 
 <?php if ($user): ?>
+<?php $firstName = $firstName ?? null; ?>
 <div class="card">
-    <h1><?= e(t('home.greeting')) ?> <?= e($user['email']) ?></h1>
-    <p class="muted"><?= e(t('home.role_label')) ?> <code><?= e($user['role']) ?></code></p>
+    <h1><?= e(t('home.greeting')) ?> <?= e($firstName ?? t('admin.role_' . $user['role'])) ?></h1>
     <?php if ($user['role'] === 'user'): ?><p><a href="<?= e($base_url) ?>profil"><?= e(t('home.fill_my_details')) ?></a></p><?php endif; ?>
     <?php if ($user['role'] === 'manager' || $user['role'] === 'admin'): ?><p><a href="<?= e($base_url) ?>clients"><?= e(t('home.manage_customers')) ?></a></p><?php endif; ?>
 </div>
@@ -79,8 +79,8 @@
             <p><?= e(t('home.about_text')) ?></p>
             <p class="muted"><?= e(t('home.about_draft_note')) ?></p>
         </div>
-        <?php if (is_file(__DIR__ . '/../../public/img/apropos/equipe.jpg')): ?>
-            <img src="<?= e($base_url) ?>img/apropos/equipe.jpg" alt="<?= e(t('home.team_photo_alt')) ?>" loading="lazy">
+        <?php if (is_file(__DIR__ . '/../../public/img/apropos/clinique.jpg')): ?>
+            <img src="<?= e($base_url) ?>img/apropos/clinique.jpg" alt="<?= e(t('home.team_photo_alt')) ?>" loading="lazy">
         <?php else: ?>
             <div class="img-placeholder" role="img" aria-label="<?= e(t('home.team_photo_missing')) ?>">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M4 20c0-3.5 3.5-6 8-6s8 2.5 8 6"/></svg>

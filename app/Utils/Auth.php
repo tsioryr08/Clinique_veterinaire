@@ -144,7 +144,7 @@ class Auth
             'user' => $this->user(),
             'csrf' => $this->csrf(),
             'flash' => $this->pullFlash(),
-            'clinic_name' => 'Clinique vétérinaire', // nom provisoire, à remplacer ici
+            'clinic_name' => 'VetoCare',
             'base_url' => $this->config->baseUrl(),
             'csp_nonce' => (string) $this->app->get('csp_nonce'),
             'locale' => $locale,
